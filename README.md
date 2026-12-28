@@ -1,23 +1,22 @@
 # NamazSilent
 
-An offline-first React Native Android app that automatically switches your phone to **Silent / Vibrate / Do Not Disturb** when each namaz (prayer) time begins, keeps it silent for your configured duration (default **16 minutes**, **45 minutes** for Friday Jumu'ah), and automatically restores sound afterward.
+An offline-first React Native Android app that automatically switches your phone to **Silent / Vibrate / Do Not Disturb** during namaz times, restores sound afterward, and includes a **Qibla Compass**, **Hijri Calendar**, **Ramadan Hub**, **Daily Quran & Hadith**, and **Pre-Prayer / Sehri / Iftar alerts**.
 
 ## Download APK
 
-- **[Download NamazSilent-v1.1.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk)** — Latest (Redesigned Home, Daily Quran & Hadith, Reflect Library, Drill-down Settings)
-- Previous: [NamazSilent-v1.0.0.apk](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
+- **[Download NamazSilent-v1.2.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.2.0.apk)** — Latest (Feedback Banner + Undo, Qibla Compass Tab, Hijri Calendar, Ramadan Countdown/Hub, Sehri Alarm, Iftar & Pre-Prayer Reminders, Taraweeh Silence)
+- Previous: [v1.1.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk) · [v1.0.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
 
 ## Key Features
 
-- **Calm Home Screen** — Clean next-prayer countdown (plus live silent countdown when active), Hijri + Gregorian date, **Daily Quran Ayah** & **Daily Hadith** reflection cards (with `Save`, `Share`, `Another`), and a clutter-free read-only daily prayer timetable.
-- **Reflect Tab** — Browse 28 curated offline Quran verses and authentic Hadiths filtered by type (`All` / `Quran` / `Hadith` / `Saved`) and topic (`Prayer` / `Peace` / `Gratitude` / `Character`). Features Surah Al-Jumu'ah automatically on Fridays.
-- **Organized Settings Hub** — All configuration moved out of Home into clean drill-down sections:
-  - *Quick Controls*: Master auto-silent toggle, `Silence Now`, `Pause Today`, `Test 15s`.
-  - *Prayer Rules & Jumu'ah*: Per-prayer enable, Jama'at offset (`-10m` to `+45m`), silent duration (`5m` to `90m`), Friday Jumu'ah override.
-  - *Audio & Restore*: `Silent` / `Vibrate` / `DND`, `Always Sound On` vs. `Restore Previous`, media mute, quiet notifications, 24-hour clock.
-  - *Location & Calculation*: On-device GPS, searchable offline cities, manual coordinates, calculation method (`Karachi` default), `Hanafi` / `Shafi`, ± Azan clock fine-tuning.
-  - *Permissions & Reliability*: Live Android health check for DND Access, Exact Alarms, Notifications, and Unrestricted Battery.
-- **100% Offline & Private** — Uses `adhan` and native Kotlin `AlarmManager.setExactAndAllowWhileIdle()` with 30-day precomputed schedules, reboot recovery (`BOOT_COMPLETED`), and **zero `INTERNET` permission**.
+- **Calm Home Screen** — Clean next-prayer countdown, Gregorian + Hijri date, automatic **30-day Ramadan countdown banner**, Sehri/Iftar strip during Ramadan, **Daily Quran Ayah** & **Daily Hadith** reflection cards (with `Save`, `Share`, `Another`), and a clutter-free daily prayer timetable.
+- **Instant Feedback Banner** — Floating bottom toast confirming every change (*“Settings saved”*, *“Applied 16 min to all 5 prayers · Undo”*, *“Saved to Reflect”*) with optional subtle haptics.
+- **Dedicated Qibla Compass Tab** — 100% offline great-circle bearing + native Android `SensorManager` with `GeomagneticField` true-north declination correction, alignment haptic buzz, calibration prompt, and no-sensor fallback.
+- **Islamic (Hijri) Calendar & Ramadan Hub** — Interactive monthly Hijri calendar grid (bijective tabular Islamic algorithm + `-2..+2` day moon-sighting offset), upcoming Islamic dates, **30-day Roza (Fast) Tracker**, **30-day Quran Juz Tracker**, and **Essential Ramadan Duas** (Sehri, Iftar, Laylatul Qadr).
+- **Pre-Prayer, Sehri & Iftar Alerts** — Gentle pre-prayer notifications before every daily prayer, **Sehri wake-up alarm** (plays alarm audio via `USAGE_ALARM` with a **Stop Alarm** button), **pre-Iftar notifications**, and **Taraweeh** automatic Isha silent override.
+- **Reflect Tab** — Browse 28 curated offline Quran verses & authentic Hadiths filtered by type and topic with saved bookmarks.
+- **Organized Settings Hub** — Drill-down sections for *Prayer Rules & Jumu’ah*, *Ramadan, Alarms & Reminders*, *Audio & Restore*, *Location & Calculation*, and *Permissions & Reliability*.
+- **100% Offline & Private** — Precomputed 30-day schedules & reminders using `AlarmManager.setExactAndAllowWhileIdle()`, reboot recovery (`BOOT_COMPLETED`), and **zero `INTERNET` permission**.
 
 ## Development & Tests
 
@@ -30,7 +29,7 @@ npm test -- --watchAll=false
 
 ## Building the Release APK
 
-The release build targets modern `arm64-v8a` phones with R8 code/resource shrinking and compressed native libraries (`~6.9 MB`). To also include older 32-bit phones, pass `-PreactNativeArchitectures=armeabi-v7a,arm64-v8a`. Signing credentials are read from `android/keystore.properties` (gitignored).
+Targets modern `arm64-v8a` phones with R8 shrinking and compressed native libraries (`~6.9 MB`). For older 32-bit devices, pass `-PreactNativeArchitectures=armeabi-v7a,arm64-v8a`.
 
 ```bash
 cd android
@@ -38,13 +37,3 @@ cd android
 ```
 
 Output: `android/app/build/outputs/apk/release/app-release.apk`
-
-## Installing on Android
-
-1. Tap the download link above on your Android phone and open the `.apk` (allow *"Install unknown apps"* once if prompted).
-2. Open **NamazSilent → Settings → Permissions & Reliability** and grant:
-   - **Do Not Disturb / Silent Access** (required)
-   - **Exact Alarms** (required on Android 12+)
-   - **Notifications** (recommended for the *"Restore Sound Now"* button)
-   - **Unrestricted Battery** (recommended on Xiaomi, Samsung, OnePlus, Oppo, Vivo, Realme)
-3. Tap **Run 15-Second Silent → Restore Test** to verify your phone switches to silent and restores sound automatically.

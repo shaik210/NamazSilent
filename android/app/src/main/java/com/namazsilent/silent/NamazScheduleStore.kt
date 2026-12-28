@@ -17,6 +17,14 @@ data class SilentWindowData(
     val notify: Boolean,
 )
 
+data class ReminderEventData(
+    val id: String,
+    val type: String, // "prayer" | "sehri" | "iftar"
+    val triggerAtMs: Long,
+    val title: String,
+    val body: String,
+)
+
 data class ActiveSessionData(
     val prayer: String,
     val label: String,
@@ -71,6 +79,7 @@ object NamazScheduleStore {
     private const val PREFS_NAME = "namaz_silent_prefs"
     private const val KEY_SETTINGS_JSON = "settings_json"
     private const val KEY_WINDOWS_JSON = "windows_json"
+    private const val KEY_REMINDERS_JSON = "reminders_json"
     private const val KEY_ACTIVE_SESSION = "active_session_json"
     private const val KEY_PAUSED_UNTIL_MS = "paused_until_ms"
     private const val KEY_NEXT_ACTION = "next_action"
@@ -115,6 +124,34 @@ object NamazScheduleStore {
                 )
             }
             result.sortBy { it.startMs }
+            result
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveRemindersJson(context: Context, json: String) {
+        prefs(context).edit().putString(KEY_REMINDERS_JSON, json).apply()
+    }
+
+    fun getReminders(context: Context): List<ReminderEventData> {
+        val raw = prefs(context).getString(KEY_REMINDERS_JSON, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val result = ArrayList<ReminderEventData>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                result.add(
+                    ReminderEventData(
+                        id = obj.optString("id"),
+                        type = obj.optString("type", "prayer"),
+                        triggerAtMs = obj.optLong("triggerAtMs"),
+                        title = obj.optString("title"),
+                        body = obj.optString("body"),
+                    )
+                )
+            }
+            result.sortBy { it.triggerAtMs }
             result
         } catch (_: Exception) {
             emptyList()

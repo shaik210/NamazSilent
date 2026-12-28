@@ -1,9 +1,14 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {ReflectionCard} from '../components/ReflectionCard';
 import {StatusHero} from '../components/StatusHero';
 import {ReflectionItem} from '../content/reflections';
-import {formatClock, formatDateHeader, formatHijriDate} from '../prayer/format';
+import {formatClock, formatDateHeader} from '../prayer/format';
+import {
+  formatHijriShort,
+  getRamadanStatus,
+  gregorianToHijri,
+} from '../prayer/hijri';
 import {AppSettings, NativeStatus, SilentWindow} from '../prayer/types';
 import {Colors, Radius, Spacing} from '../theme';
 
@@ -21,8 +26,9 @@ interface HomeScreenProps {
   onRestoreNow: () => void;
   onResume: () => void;
   onEnableAuto: () => void;
-  onOpenSettings: (section?: 'permissions' | 'prayers') => void;
+  onOpenSettings: (section?: 'permissions' | 'prayers' | 'ramadan') => void;
   onOpenReflect: () => void;
+  onOpenRamadan: () => void;
 }
 
 export function HomeScreen({
@@ -41,8 +47,26 @@ export function HomeScreen({
   onEnableAuto,
   onOpenSettings,
   onOpenReflect,
+  onOpenRamadan,
 }: HomeScreenProps) {
-  const hijriDate = formatHijriDate(nowMs);
+  const todayDate = useMemo(() => new Date(nowMs), [nowMs]);
+  const hijriLabel = useMemo(
+    () => formatHijriShort(gregorianToHijri(todayDate, settings.hijriOffsetDays)),
+    [settings.hijriOffsetDays, todayDate],
+  );
+  const ramadanStatus = useMemo(
+    () =>
+      getRamadanStatus(
+        todayDate,
+        settings.hijriOffsetDays,
+        settings.ramadanModeOverride,
+      ),
+    [settings.hijriOffsetDays, settings.ramadanModeOverride, todayDate],
+  );
+
+  const fajr = todayWindows.find(w => w.prayer === 'fajr');
+  const maghrib = todayWindows.find(w => w.prayer === 'maghrib');
+
   const missingCriticalPermission =
     status.nativeAvailable &&
     (!status.permissions.dndAccess || !status.permissions.exactAlarm);
@@ -55,8 +79,7 @@ export function HomeScreen({
         <View style={styles.headerText}>
           <Text style={styles.brand}>NamazSilent</Text>
           <Text style={styles.date}>
-            {formatDateHeader(nowMs)}
-            {hijriDate ? `  ·  ${hijriDate}` : ''}
+            {formatDateHeader(nowMs)} · {hijriLabel}
           </Text>
         </View>
         <Pressable
@@ -80,6 +103,28 @@ export function HomeScreen({
         </Pressable>
       </View>
 
+      {ramadanStatus.showCountdownBanner ? (
+        <Pressable
+          onPress={onOpenRamadan}
+          style={({pressed}) => [
+            styles.ramadanBanner,
+            pressed && styles.pressed,
+          ]}>
+          <View style={styles.flex}>
+            <Text style={styles.ramadanBannerLabel}>RAMADAN {ramadanStatus.hijriYear} AH</Text>
+            <Text style={styles.ramadanBannerTitle}>
+              {ramadanStatus.daysUntilRamadan === 1
+                ? 'Ramadan begins tomorrow'
+                : `Ramadan begins in ${ramadanStatus.daysUntilRamadan} days`}
+            </Text>
+            <Text style={styles.ramadanBannerSub}>
+              Expected {formatDateHeader(ramadanStatus.nextRamadanDate.getTime())} · Tap to prepare
+            </Text>
+          </View>
+          <Text style={styles.ramadanBannerArrow}>›</Text>
+        </Pressable>
+      ) : null}
+
       <StatusHero
         nowMs={nowMs}
         use24Hour={settings.use24Hour}
@@ -92,6 +137,31 @@ export function HomeScreen({
         onResume={onResume}
         onEnableAuto={onEnableAuto}
       />
+
+      {ramadanStatus.isRamadan && fajr && maghrib ? (
+        <Pressable
+          onPress={onOpenRamadan}
+          style={({pressed}) => [
+            styles.sehriIftarCard,
+            pressed && styles.pressed,
+          ]}>
+          <View style={styles.sehriCol}>
+            <Text style={styles.sehriLabel}>
+              SEHRI ENDS · DAY {ramadanStatus.ramadanDay}
+            </Text>
+            <Text style={styles.sehriTime}>
+              {formatClock(fajr.azanMs, settings.use24Hour)}
+            </Text>
+          </View>
+          <View style={styles.sehriDivider} />
+          <View style={styles.sehriCol}>
+            <Text style={styles.sehriLabel}>IFTAR (MAGHRIB)</Text>
+            <Text style={styles.sehriTime}>
+              {formatClock(maghrib.azanMs, settings.use24Hour)}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Daily Quran &amp; Hadith</Text>
@@ -160,6 +230,8 @@ export function HomeScreen({
                     <Text style={styles.prayerName}>{win.label}</Text>
                     {win.isJumuah ? (
                       <Text style={styles.jumuahTag}>Fri</Text>
+                    ) : win.isTaraweeh ? (
+                      <Text style={styles.jumuahTag}>Ramadan</Text>
                     ) : null}
                   </View>
                   <Text style={styles.azanSub}>
@@ -204,6 +276,9 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxl,
     gap: Spacing.md,
   },
+  flex: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,6 +318,71 @@ const styles = StyleSheet.create({
   },
   settingsPillTextWarn: {
     color: '#7A540E',
+  },
+  ramadanBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#2B2340',
+    borderRadius: Radius.lg,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 178, 93, 0.45)',
+    gap: Spacing.md,
+  },
+  ramadanBannerLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: Colors.silentAccent,
+    letterSpacing: 0.7,
+  },
+  ramadanBannerTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.textOnDark,
+    marginTop: 1,
+  },
+  ramadanBannerSub: {
+    fontSize: 11,
+    color: '#D2CBE3',
+    marginTop: 2,
+  },
+  ramadanBannerArrow: {
+    fontSize: 24,
+    color: Colors.silentAccent,
+    fontWeight: '600',
+  },
+  sehriIftarCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FCF8F0',
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(201, 150, 59, 0.4)',
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    alignItems: 'center',
+  },
+  sehriCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  sehriDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: 'rgba(201, 150, 59, 0.35)',
+  },
+  sehriLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#8C6214',
+    letterSpacing: 0.5,
+  },
+  sehriTime: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.text,
+    fontVariant: ['tabular-nums'],
   },
   sectionHeader: {
     flexDirection: 'row',

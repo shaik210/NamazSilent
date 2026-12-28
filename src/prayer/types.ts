@@ -32,6 +32,19 @@ export interface LocationConfig {
   source: 'preset' | 'gps' | 'manual';
 }
 
+export type RamadanModeOverride = 'auto' | 'on' | 'off';
+
+export type RozaState = 'kept' | 'missed' | 'exempt';
+
+export interface ReminderEvent {
+  id: string;
+  type: 'prayer' | 'sehri' | 'iftar';
+  triggerAtMs: number;
+  title: string;
+  body: string;
+  prayer?: PrayerKey;
+}
+
 export interface AppSettings {
   autoEnabled: boolean;
   location: LocationConfig;
@@ -42,6 +55,9 @@ export interface AppSettings {
   muteMedia: boolean;
   restorePolicy: RestorePolicy;
   notifyOnTransition: boolean;
+  /** Send a gentle notification before each prayer starts. */
+  prayerReminderEnabled: boolean;
+  prayerReminderMinutesBefore: number;
   defaultDurationMinutes: number;
   jumuahEnabled: boolean;
   jumuahOffsetMinutes: number;
@@ -51,6 +67,22 @@ export interface AppSettings {
   prayers: Record<PrayerKey, PrayerRule>;
   /** Saved Quran & Hadith reflection IDs persisted offline. */
   bookmarkedIds: string[];
+  /** Subtle vibration feedback on toggles and Qibla alignment. */
+  hapticsEnabled: boolean;
+  /** Moon-sighting day offset (-2..+2) for Hijri calendar & Ramadan detection. */
+  hijriOffsetDays: number;
+  ramadanModeOverride: RamadanModeOverride;
+  taraweehEnabled: boolean;
+  taraweehOffsetMinutes: number;
+  taraweehDurationMinutes: number;
+  sehriAlarmEnabled: boolean;
+  sehriAlarmMinutesBefore: number;
+  iftarNotifyEnabled: boolean;
+  iftarNotifyMinutesBefore: number;
+  /** Keyed by `${hijriYear}-${day}` -> kept | missed | exempt. */
+  rozaLog: Record<string, RozaState>;
+  /** Completed Juz numbers (1..30). */
+  juzCompleted: number[];
 }
 
 export interface SilentWindow {
@@ -59,6 +91,7 @@ export interface SilentWindow {
   prayer: PrayerKey;
   label: string;
   isJumuah: boolean;
+  isTaraweeh?: boolean;
   azanMs: number;
   startMs: number;
   endMs: number;
@@ -161,6 +194,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   muteMedia: true,
   restorePolicy: 'always_normal',
   notifyOnTransition: true,
+  prayerReminderEnabled: true,
+  prayerReminderMinutesBefore: 5,
   defaultDurationMinutes: 16,
   jumuahEnabled: true,
   jumuahOffsetMinutes: 15,
@@ -180,4 +215,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
     isha: {enabled: true, offsetMinutes: 0, durationMinutes: 16},
   },
   bookmarkedIds: [],
+  hapticsEnabled: true,
+  hijriOffsetDays: 0,
+  ramadanModeOverride: 'auto',
+  taraweehEnabled: true,
+  taraweehOffsetMinutes: 10,
+  taraweehDurationMinutes: 75,
+  sehriAlarmEnabled: true,
+  sehriAlarmMinutesBefore: 45,
+  iftarNotifyEnabled: true,
+  iftarNotifyMinutesBefore: 10,
+  rozaLog: {},
+  juzCompleted: [],
 };

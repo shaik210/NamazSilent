@@ -9,6 +9,7 @@ import android.os.Build
 object NamazAlarmScheduler {
     private const val REQ_START = 1001
     private const val REQ_END = 1002
+    private const val REQ_REMINDER = 1003
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -22,6 +23,7 @@ object NamazAlarmScheduler {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.cancel(startPendingIntent(context, null))
         am.cancel(endPendingIntent(context, null))
+        am.cancel(reminderPendingIntent(context, null))
         NamazScheduleStore.saveNextTransition(context, null, 0L, null, null)
     }
 
@@ -46,21 +48,33 @@ object NamazAlarmScheduler {
 
     fun scheduleEndOnly(context: Context, endMs: Long, label: String, prayer: String) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // Cancel any conflicting start alarm until this session finishes
         am.cancel(startPendingIntent(context, null))
         val endIntent = endPendingIntent(context, label, prayer)
         scheduleExact(context, endMs, endIntent)
         NamazScheduleStore.saveNextTransition(context, "end", endMs, label, prayer)
     }
 
-    /**
-     * Reconciles active session state (restoring if expired) and schedules the next
-     * upcoming start or end alarm based on the precomputed 30-day window list.
-     */
+    fun scheduleNextReminder(context: Context) {
+        val now = System.currentTimeMillis()
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val reminders = NamazScheduleStore.getReminders(context)
+        val next = reminders.firstOrNull { it.triggerAtMs > now + 1000L }
+
+        if (next == null) {
+            am.cancel(reminderPendingIntent(context, null))
+            return
+        }
+
+        scheduleExact(context, next.triggerAtMs, reminderPendingIntent(context, next))
+    }
+
     fun reconcileAndSchedule(context: Context) {
         val now = System.currentTimeMillis()
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val activeSession = NamazScheduleStore.getActiveSession(context)
+
+        // Schedule next independent prayer / Sehri / Iftar reminder
+        scheduleNextReminder(context)
 
         // 1. If a silent session is currently active, handle expiration or schedule its end.
         if (activeSession != null) {
@@ -91,7 +105,6 @@ object NamazAlarmScheduler {
         val windows = NamazScheduleStore.getWindows(context)
         val effectiveStartAfter = if (pausedUntil > now) pausedUntil else now
 
-        // 3. Find the next upcoming enabled prayer window whose start hasn't passed.
         val nextWindow = windows.firstOrNull { w ->
             w.enabled && w.endMs > now && w.startMs >= effectiveStartAfter
         }
@@ -150,6 +163,26 @@ object NamazAlarmScheduler {
         return PendingIntent.getBroadcast(
             context,
             REQ_END,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun reminderPendingIntent(
+        context: Context,
+        reminder: ReminderEventData?,
+    ): PendingIntent {
+        val intent = Intent(context, NamazAlarmReceiver::class.java).apply {
+            action = NamazAlarmReceiver.ACTION_FIRE_REMINDER
+            if (reminder != null) {
+                putExtra(NamazAlarmReceiver.EXTRA_REMINDER_TYPE, reminder.type)
+                putExtra(NamazAlarmReceiver.EXTRA_REMINDER_TITLE, reminder.title)
+                putExtra(NamazAlarmReceiver.EXTRA_REMINDER_BODY, reminder.body)
+            }
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            REQ_REMINDER,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

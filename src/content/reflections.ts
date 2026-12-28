@@ -290,3 +290,45 @@ export function formatShareMessage(item: ReflectionItem): string {
   parts.push('', 'Shared from NamazSilent');
   return parts.join('\n');
 }
+
+export interface DuaItem {
+  id: string;
+  title: string;
+  arabic: string;
+  transliteration: string;
+  translation: string;
+  source: string;
+}
+
+export const RAMADAN_DUAS: DuaItem[] = [
+  {
+    id: 'dua_sehri',
+    title: 'Intention for Fasting (Sehri)',
+    arabic: 'وَبِصَوْمِ غَدٍ نَّوَيْتُ مِنْ شَهْرِ رَمَضَانَ',
+    transliteration: 'Wa bi-sawmi ghadin nawaytu min shahri Ramadan',
+    translation:
+      'I intend to keep the fast for tomorrow in the month of Ramadan.',
+    source: 'Traditional Niyyah (intention is in the heart)',
+  },
+  {
+    id: 'dua_iftar',
+    title: 'Dua at Iftar',
+    arabic:
+      'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ',
+    transliteration:
+      'Dhahaba al-zama’u wabtallatil-‘uruqu wa thabatal-ajru in sha’ Allah',
+    translation:
+      'The thirst has gone, the veins are moistened, and the reward is confirmed, if Allah wills.',
+    source: 'Sunan Abi Dawud 2357',
+  },
+  {
+    id: 'dua_qadr',
+    title: 'Dua for Laylatul Qadr',
+    arabic:
+      'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
+    transliteration: 'Allahumma innaka ‘afuwwun tuhibbul-‘afwa fa‘fu ‘anni',
+    translation:
+      'O Allah, You are Most Forgiving and You love forgiveness, so forgive me.',
+    source: 'Jami’ at-Tirmidhi 3513',
+  },
+];

@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import {ToastBanner, ToastState, ToastTone} from './src/components/ToastBanner';
 import {
   getDailyHadithIndex,
   getDailyQuranIndex,
@@ -24,25 +25,34 @@ import {
   saveSettings,
   setPausedUntil,
   silenceNow,
+  stopSehriAlarm,
+  syncNativeReminders,
   syncNativeSchedule,
+  testSehriAlarm,
+  triggerHaptic,
 } from './src/native/NamazSilentBridge';
 import {
   calculateDayWindows,
   findNextUpcomingWindow,
+  generateReminders,
   generateScheduleWindows,
 } from './src/prayer/calculator';
 import {
   AppSettings,
   DEFAULT_SETTINGS,
   NativeStatus,
+  PRAYER_LABELS,
   PrayerKey,
+  RozaState,
 } from './src/prayer/types';
+import {CalendarScreen} from './src/screens/CalendarScreen';
 import {HomeScreen} from './src/screens/HomeScreen';
+import {QiblaScreen} from './src/screens/QiblaScreen';
 import {ReflectScreen} from './src/screens/ReflectScreen';
 import {SettingsScreen, SettingsSection} from './src/screens/SettingsScreen';
 import {Colors, Radius, Spacing} from './src/theme';
 
-type TabKey = 'home' | 'reflect' | 'settings';
+type TabKey = 'home' | 'qibla' | 'calendar' | 'reflect' | 'settings';
 
 const INITIAL_STATUS: NativeStatus = {
   ringerMode: 'normal',
@@ -78,8 +88,24 @@ function endOfTodayMs(nowMs: number): number {
   ).getTime();
 }
 
+function nextRozaState(current?: RozaState): RozaState | undefined {
+  if (!current) {
+    return 'kept';
+  }
+  if (current === 'kept') {
+    return 'missed';
+  }
+  if (current === 'missed') {
+    return 'exempt';
+  }
+  return undefined;
+}
+
 function MainApp() {
   const [tab, setTab] = useState<TabKey>('home');
+  const [calendarInitialMode, setCalendarInitialMode] = useState<
+    'hijri' | 'ramadan'
+  >('hijri');
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection>('menu');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -88,7 +114,38 @@ function MainApp() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [quranOffset, setQuranOffset] = useState(0);
   const [hadithOffset, setHadithOffset] = useState(0);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastSeqRef = useRef(0);
   const pausedUntilRef = useRef(0);
+  const hapticsRef = useRef(DEFAULT_SETTINGS.hapticsEnabled);
+
+  useEffect(() => {
+    hapticsRef.current = settings.hapticsEnabled;
+  }, [settings.hapticsEnabled]);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      tone: ToastTone = 'success',
+      actionLabel?: string,
+      onAction?: () => void,
+    ) => {
+      toastSeqRef.current += 1;
+      setToast({
+        id: toastSeqRef.current,
+        message,
+        tone,
+        actionLabel,
+        onAction,
+      });
+      if (hapticsRef.current) {
+        triggerHaptic('click');
+      }
+    },
+    [],
+  );
+
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -104,10 +161,13 @@ function MainApp() {
     async (nextSettings: AppSettings, pausedMs?: number) => {
       try {
         await saveSettings(nextSettings);
-        const windows = generateScheduleWindows(nextSettings, new Date(), 30);
+        const now = new Date();
+        const windows = generateScheduleWindows(nextSettings, now, 30);
+        const reminders = generateReminders(nextSettings, now, 30);
         const effectivePause =
           pausedMs !== undefined ? pausedMs : pausedUntilRef.current;
         await syncNativeSchedule(windows, effectivePause);
+        await syncNativeReminders(reminders);
         await refreshStatus();
       } catch {
         // Ignore bridge errors in non-native test env
@@ -129,10 +189,13 @@ function MainApp() {
       setSettings(loaded);
       setStatus(nativeStatus);
       setHydrated(true);
-      const windows = generateScheduleWindows(loaded, new Date(), 30);
+      const now = new Date();
+      const windows = generateScheduleWindows(loaded, now, 30);
+      const reminders = generateReminders(loaded, now, 30);
       await syncNativeSchedule(windows, nativeStatus.pausedUntilMs).catch(
         () => false,
       );
+      await syncNativeReminders(reminders).catch(() => false);
       if (active) {
         await refreshStatus();
       }
@@ -142,7 +205,6 @@ function MainApp() {
     };
   }, [refreshStatus]);
 
-  // Refresh status whenever app returns to foreground (e.g. after granting DND)
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') {
@@ -153,7 +215,6 @@ function MainApp() {
     return () => sub.remove();
   }, [refreshStatus]);
 
-  // 1-second UI clock tick for smooth countdowns
   useEffect(() => {
     const id = setInterval(() => {
       const t = Date.now();
@@ -170,7 +231,11 @@ function MainApp() {
   }, [refreshStatus, status.activeSession]);
 
   const updateSettings = useCallback(
-    (patch: Partial<AppSettings>, resyncSchedule: boolean = true) => {
+    (
+      patch: Partial<AppSettings>,
+      message?: string,
+      resyncSchedule: boolean = true,
+    ) => {
       setSettings(prev => {
         const next = {...prev, ...patch};
         if (hydrated) {
@@ -182,8 +247,11 @@ function MainApp() {
         }
         return next;
       });
+      if (message !== '') {
+        showToast(message ?? 'Settings saved', 'success');
+      }
     },
-    [hydrated, syncAll],
+    [hydrated, showToast, syncAll],
   );
 
   const updatePrayer = useCallback(
@@ -201,8 +269,9 @@ function MainApp() {
         }
         return next;
       });
+      showToast(`${PRAYER_LABELS[prayer]} updated · Saved`, 'success');
     },
-    [hydrated, syncAll],
+    [hydrated, showToast, syncAll],
   );
 
   const updateAdjustment = useCallback(
@@ -220,13 +289,15 @@ function MainApp() {
         }
         return next;
       });
+      showToast(`${PRAYER_LABELS[prayer]} clock adjusted · Saved`, 'success');
     },
-    [hydrated, syncAll],
+    [hydrated, showToast, syncAll],
   );
 
   const applyDefaultToAll = useCallback(() => {
+    const previousPrayers = settings.prayers;
+    const d = settings.defaultDurationMinutes;
     setSettings(prev => {
-      const d = prev.defaultDurationMinutes;
       const next: AppSettings = {
         ...prev,
         prayers: {
@@ -242,17 +313,72 @@ function MainApp() {
       }
       return next;
     });
-  }, [hydrated, syncAll]);
+    showToast(`Applied ${d} min to all 5 prayers`, 'success', 'Undo', () => {
+      updateSettings({prayers: previousPrayers}, 'Restored previous durations');
+    });
+  }, [
+    hydrated,
+    settings.defaultDurationMinutes,
+    settings.prayers,
+    showToast,
+    syncAll,
+    updateSettings,
+  ]);
 
   const toggleBookmark = useCallback(
     (id: string) => {
       const exists = settings.bookmarkedIds.includes(id);
+      const prevIds = settings.bookmarkedIds;
       const bookmarkedIds = exists
-        ? settings.bookmarkedIds.filter(item => item !== id)
-        : [id, ...settings.bookmarkedIds];
-      updateSettings({bookmarkedIds}, false);
+        ? prevIds.filter(item => item !== id)
+        : [id, ...prevIds];
+      updateSettings({bookmarkedIds}, '', false);
+      if (exists) {
+        showToast('Removed from Saved', 'info', 'Undo', () => {
+          updateSettings({bookmarkedIds: prevIds}, 'Bookmark restored', false);
+        });
+      } else {
+        showToast('Saved to Reflect', 'success');
+      }
     },
-    [settings.bookmarkedIds, updateSettings],
+    [settings.bookmarkedIds, showToast, updateSettings],
+  );
+
+  const cycleRoza = useCallback(
+    (hijriYear: number, day: number) => {
+      const key = `${hijriYear}-${day}`;
+      const current = settings.rozaLog[key];
+      const nextVal = nextRozaState(current);
+      const nextLog = {...settings.rozaLog};
+      if (nextVal) {
+        nextLog[key] = nextVal;
+      } else {
+        delete nextLog[key];
+      }
+      updateSettings({rozaLog: nextLog}, '', false);
+      showToast(
+        nextVal
+          ? `Day ${day} marked as ${nextVal}`
+          : `Day ${day} mark cleared`,
+        nextVal === 'missed' ? 'warning' : 'success',
+      );
+    },
+    [settings.rozaLog, showToast, updateSettings],
+  );
+
+  const toggleJuz = useCallback(
+    (juz: number) => {
+      const done = settings.juzCompleted.includes(juz);
+      const nextList = done
+        ? settings.juzCompleted.filter(j => j !== juz)
+        : [...settings.juzCompleted, juz].sort((a, b) => a - b);
+      updateSettings({juzCompleted: nextList}, '', false);
+      showToast(
+        done ? `Juz ${juz} unchecked` : `Juz ${juz} completed`,
+        done ? 'info' : 'success',
+      );
+    },
+    [settings.juzCompleted, showToast, updateSettings],
   );
 
   const ensureDndIfNeeded = useCallback(async (): Promise<boolean> => {
@@ -295,8 +421,9 @@ function MainApp() {
       'Quick Silent',
     );
     await refreshStatus();
+    showToast(`Silent started for ${settings.defaultDurationMinutes} min`);
     setTab('home');
-  }, [ensureDndIfNeeded, refreshStatus, settings]);
+  }, [ensureDndIfNeeded, refreshStatus, settings, showToast]);
 
   const handleTestCycle = useCallback(async () => {
     const ok = await ensureDndIfNeeded();
@@ -310,13 +437,15 @@ function MainApp() {
       settings.restorePolicy,
     );
     await refreshStatus();
+    showToast('15-second silent test started');
     setTab('home');
-  }, [ensureDndIfNeeded, refreshStatus, settings]);
+  }, [ensureDndIfNeeded, refreshStatus, settings, showToast]);
 
   const handleRestoreNow = useCallback(async () => {
     await restoreSoundNow();
     await refreshStatus();
-  }, [refreshStatus]);
+    showToast('Sound restored');
+  }, [refreshStatus, showToast]);
 
   const handleTogglePauseToday = useCallback(async () => {
     const isPaused = status.pausedUntilMs > Date.now();
@@ -324,15 +453,34 @@ function MainApp() {
     pausedUntilRef.current = target;
     await setPausedUntil(target);
     await refreshStatus();
-  }, [refreshStatus, status.pausedUntilMs]);
+    showToast(
+      isPaused ? 'Auto-silent resumed' : 'Auto-silent paused until midnight',
+      isPaused ? 'success' : 'warning',
+    );
+  }, [refreshStatus, showToast, status.pausedUntilMs]);
+
+  const handleTestSehriAlarm = useCallback(async () => {
+    await testSehriAlarm();
+    showToast('Sehri alarm ringing · Tap Stop to silence', 'warning');
+  }, [showToast]);
+
+  const handleStopSehriAlarm = useCallback(async () => {
+    await stopSehriAlarm();
+    showToast('Sehri alarm stopped', 'info');
+  }, [showToast]);
 
   const handleOpenSettings = useCallback(
-    (section?: 'permissions' | 'prayers') => {
+    (section?: 'permissions' | 'prayers' | 'ramadan') => {
       setSettingsSection(section ?? 'menu');
       setTab('settings');
     },
     [],
   );
+
+  const handleOpenRamadan = useCallback(() => {
+    setCalendarInitialMode('ramadan');
+    setTab('calendar');
+  }, []);
 
   const dayKey = new Date(nowMs).toDateString();
 
@@ -364,6 +512,8 @@ function MainApp() {
 
   const tabs: Array<{key: TabKey; label: string; badge?: boolean}> = [
     {key: 'home', label: 'Home'},
+    {key: 'qibla', label: 'Qibla'},
+    {key: 'calendar', label: 'Hijri'},
     {key: 'reflect', label: 'Reflect'},
     {
       key: 'settings',
@@ -392,9 +542,28 @@ function MainApp() {
             onToggleBookmark={toggleBookmark}
             onRestoreNow={handleRestoreNow}
             onResume={handleTogglePauseToday}
-            onEnableAuto={() => updateSettings({autoEnabled: true})}
+            onEnableAuto={() =>
+              updateSettings({autoEnabled: true}, 'Auto-silent enabled')
+            }
             onOpenSettings={handleOpenSettings}
             onOpenReflect={() => setTab('reflect')}
+            onOpenRamadan={handleOpenRamadan}
+          />
+        ) : tab === 'qibla' ? (
+          <QiblaScreen settings={settings} />
+        ) : tab === 'calendar' ? (
+          <CalendarScreen
+            nowMs={nowMs}
+            settings={settings}
+            initialMode={calendarInitialMode}
+            onChangeOffset={offset =>
+              updateSettings(
+                {hijriOffsetDays: offset},
+                `Hijri offset set to ${offset > 0 ? `+${offset}` : offset}d`,
+              )
+            }
+            onCycleRoza={cycleRoza}
+            onToggleJuz={toggleJuz}
           />
         ) : tab === 'reflect' ? (
           <ReflectScreen
@@ -408,7 +577,7 @@ function MainApp() {
             status={status}
             activeSection={settingsSection}
             onChangeSection={setSettingsSection}
-            onUpdate={patch => updateSettings(patch)}
+            onUpdate={(patch, message) => updateSettings(patch, message)}
             onUpdatePrayer={updatePrayer}
             onUpdateAdjustment={updateAdjustment}
             onApplyDefaultToAll={applyDefaultToAll}
@@ -417,9 +586,13 @@ function MainApp() {
             onTogglePauseToday={handleTogglePauseToday}
             onTestCycle={handleTestCycle}
             onRestoreNow={handleRestoreNow}
+            onTestSehriAlarm={handleTestSehriAlarm}
+            onStopSehriAlarm={handleStopSehriAlarm}
           />
         )}
       </View>
+
+      <ToastBanner toast={toast} onDismiss={dismissToast} />
 
       <View style={styles.tabBar}>
         {tabs.map(item => {
@@ -433,12 +606,16 @@ function MainApp() {
                 if (item.key === 'settings' && tab === 'settings') {
                   setSettingsSection('menu');
                 }
+                if (item.key === 'calendar') {
+                  setCalendarInitialMode('hijri');
+                }
                 setTab(item.key);
               }}
               style={[styles.tabItem, active && styles.tabItemActive]}>
               <View style={styles.tabLabelWrap}>
                 <Text
-                  style={[styles.tabLabel, active && styles.tabLabelActive]}>
+                  style={[styles.tabLabel, active && styles.tabLabelActive]}
+                  numberOfLines={1}>
                   {item.label}
                 </Text>
                 {item.badge ? <View style={styles.tabBadge} /> : null}
@@ -472,9 +649,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.sm,
-    gap: Spacing.sm,
+    gap: 4,
   },
   tabItem: {
     flex: 1,
@@ -489,10 +666,10 @@ const styles = StyleSheet.create({
   tabLabelWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   tabLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: Colors.textMuted,
   },
@@ -501,9 +678,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   tabBadge: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: Colors.accent,
   },
 });

@@ -50,6 +50,22 @@ class NamazAlarmReceiver : BroadcastReceiver() {
                 AudioModeHelper.restoreSound(context, notify = false)
                 NamazAlarmScheduler.reconcileAndSchedule(context)
             }
+
+            ACTION_FIRE_REMINDER -> {
+                val type = intent.getStringExtra(EXTRA_REMINDER_TYPE) ?: "prayer"
+                val title = intent.getStringExtra(EXTRA_REMINDER_TITLE) ?: "Namaz Reminder"
+                val body = intent.getStringExtra(EXTRA_REMINDER_BODY) ?: ""
+                if (type == "sehri") {
+                    AudioModeHelper.triggerSehriAlarm(context, title, body)
+                } else {
+                    AudioModeHelper.showReminderNotification(context, title, body, type)
+                }
+                NamazAlarmScheduler.scheduleNextReminder(context)
+            }
+
+            ACTION_STOP_SEHRI_ALARM -> {
+                AudioModeHelper.stopSehriAlarm(context)
+            }
         }
     }
 
@@ -57,6 +73,8 @@ class NamazAlarmReceiver : BroadcastReceiver() {
         const val ACTION_START_SILENT = "com.namazsilent.action.START_SILENT"
         const val ACTION_END_SILENT = "com.namazsilent.action.END_SILENT"
         const val ACTION_MANUAL_RESTORE = "com.namazsilent.action.MANUAL_RESTORE"
+        const val ACTION_FIRE_REMINDER = "com.namazsilent.action.FIRE_REMINDER"
+        const val ACTION_STOP_SEHRI_ALARM = "com.namazsilent.action.STOP_SEHRI_ALARM"
 
         const val EXTRA_PRAYER = "extra_prayer"
         const val EXTRA_LABEL = "extra_label"
@@ -65,5 +83,9 @@ class NamazAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_MUTE_MEDIA = "extra_mute_media"
         const val EXTRA_RESTORE_POLICY = "extra_restore_policy"
         const val EXTRA_NOTIFY = "extra_notify"
+
+        const val EXTRA_REMINDER_TYPE = "extra_reminder_type"
+        const val EXTRA_REMINDER_TITLE = "extra_reminder_title"
+        const val EXTRA_REMINDER_BODY = "extra_reminder_body"
     }
 }

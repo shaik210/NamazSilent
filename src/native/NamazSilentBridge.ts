@@ -1,18 +1,39 @@
-import {NativeModules, PermissionsAndroid, Platform} from 'react-native';
+import {
+  NativeEventEmitter,
+  NativeModules,
+  PermissionsAndroid,
+  Platform,
+} from 'react-native';
 import {
   AppSettings,
   AudioMode,
   DEFAULT_SETTINGS,
   NativeStatus,
   PermissionStatus,
+  ReminderEvent,
   RestorePolicy,
   SilentWindow,
 } from '../prayer/types';
+
+export interface CompassHeadingEvent {
+  heading: number;
+  accuracy: number;
+  declination: number;
+}
 
 interface NamazSilentNativeInterface {
   getSettingsJson(): Promise<string | null>;
   saveSettingsJson(json: string): Promise<boolean>;
   syncSchedule(windowsJson: string, pausedUntilMs: number): Promise<boolean>;
+  syncReminders(remindersJson: string): Promise<boolean>;
+  testSehriAlarm(): Promise<boolean>;
+  stopSehriAlarm(): Promise<boolean>;
+  triggerHaptic(style: string): void;
+  isCompassAvailable(): Promise<{available: boolean; sensorType: string}>;
+  startCompass(latitude: number, longitude: number): Promise<boolean>;
+  stopCompass(): void;
+  addListener(eventName: string): void;
+  removeListeners(count: number): void;
   getStatus(): Promise<string>;
   getPermissions(): Promise<string>;
   openDndSettings(): Promise<boolean>;
@@ -48,6 +69,12 @@ const Native: NamazSilentNativeInterface | undefined =
     : undefined;
 
 export const isNativeAvailable = Boolean(Native);
+
+const emitter = Native
+  ? new NativeEventEmitter(
+      Native as unknown as ConstructorParameters<typeof NativeEventEmitter>[0],
+    )
+  : null;
 
 const FALLBACK_PERMISSIONS: PermissionStatus = {
   dndAccess: false,
@@ -110,6 +137,13 @@ export async function loadSettings(): Promise<AppSettings> {
       bookmarkedIds: Array.isArray(parsed.bookmarkedIds)
         ? parsed.bookmarkedIds
         : [],
+      rozaLog:
+        parsed.rozaLog && typeof parsed.rozaLog === 'object'
+          ? parsed.rozaLog
+          : {},
+      juzCompleted: Array.isArray(parsed.juzCompleted)
+        ? parsed.juzCompleted
+        : [],
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -131,6 +165,69 @@ export async function syncNativeSchedule(
     return false;
   }
   return Native.syncSchedule(JSON.stringify(windows), pausedUntilMs);
+}
+
+export async function syncNativeReminders(
+  reminders: ReminderEvent[],
+): Promise<boolean> {
+  if (!Native) {
+    return false;
+  }
+  return Native.syncReminders(JSON.stringify(reminders));
+}
+
+export async function testSehriAlarm(): Promise<boolean> {
+  if (!Native) {
+    return false;
+  }
+  return Native.testSehriAlarm();
+}
+
+export async function stopSehriAlarm(): Promise<boolean> {
+  if (!Native) {
+    return false;
+  }
+  return Native.stopSehriAlarm();
+}
+
+export function triggerHaptic(style: 'click' | 'align' = 'click'): void {
+  Native?.triggerHaptic(style);
+}
+
+export async function checkCompassAvailable(): Promise<{
+  available: boolean;
+  sensorType: string;
+}> {
+  if (!Native) {
+    return {available: false, sensorType: 'none'};
+  }
+  return Native.isCompassAvailable();
+}
+
+export async function startCompass(
+  latitude: number,
+  longitude: number,
+): Promise<boolean> {
+  if (!Native) {
+    return false;
+  }
+  return Native.startCompass(latitude, longitude);
+}
+
+export function stopCompass(): void {
+  Native?.stopCompass();
+}
+
+export function subscribeCompassHeading(
+  listener: (event: CompassHeadingEvent) => void,
+): () => void {
+  if (!emitter) {
+    return () => {};
+  }
+  const sub = emitter.addListener('QiblaHeading', event => {
+    listener(event as unknown as CompassHeadingEvent);
+  });
+  return () => sub.remove();
 }
 
 export async function getNativeStatus(): Promise<NativeStatus> {
@@ -163,7 +260,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
     {
       title: 'Notification Permission',
       message:
-        'NamazSilent uses quiet notifications to show when your phone is silenced for namaz and provide a quick "Restore Sound Now" button.',
+        'NamazSilent uses notifications for pre-prayer reminders, Iftar alerts, Sehri alarm, and silent mode status.',
       buttonPositive: 'Allow',
       buttonNegative: 'Not Now',
     },
@@ -180,7 +277,7 @@ export async function requestLocationPermission(): Promise<boolean> {
     {
       title: 'Location Permission',
       message:
-        'Used locally on your phone to calculate accurate prayer times. Your location is never sent to any server.',
+        'Used locally on your phone to calculate accurate prayer times and Qibla direction. Your location is never sent to any server.',
       buttonPositive: 'Allow',
       buttonNegative: 'Not Now',
     },

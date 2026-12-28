@@ -6,6 +6,11 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -24,13 +29,36 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import org.json.JSONObject
 
 class NamazSilentModule(
     private val reactContext: ReactApplicationContext,
-) : ReactContextBaseJavaModule(reactContext) {
+) : ReactContextBaseJavaModule(reactContext), SensorEventListener {
+
+    private var sensorManager: SensorManager? = null
+    private var compassRunning = false
+    private var compassUsingRotationVector = false
+    private var declinationDeg = 0f
+    private var lastEmitMs = 0L
+    private var lastAccuracy = SensorManager.SENSOR_STATUS_ACCURACY_HIGH
+
+    private val gravityReading = FloatArray(3)
+    private val magneticReading = FloatArray(3)
+    private var hasGravity = false
+    private var hasMagnetic = false
 
     override fun getName(): String = "NamazSilent"
+
+    @ReactMethod
+    fun addListener(eventName: String) {
+        // Required for React Native NativeEventEmitter
+    }
+
+    @ReactMethod
+    fun removeListeners(count: Int) {
+        // Required for React Native NativeEventEmitter
+    }
 
     @ReactMethod
     fun getSettingsJson(promise: Promise) {
@@ -60,6 +88,196 @@ class NamazSilentModule(
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("SYNC_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun syncReminders(remindersJson: String, promise: Promise) {
+        try {
+            NamazScheduleStore.saveRemindersJson(reactContext, remindersJson)
+            NamazAlarmScheduler.scheduleNextReminder(reactContext)
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("REMINDER_SYNC_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun testSehriAlarm(promise: Promise) {
+        try {
+            AudioModeHelper.triggerSehriAlarm(
+                reactContext,
+                "Test Sehri Alarm",
+                "Tap Stop Alarm to silence. In Ramadan this rings before Fajr.",
+            )
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("ALARM_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun stopSehriAlarm(promise: Promise) {
+        try {
+            AudioModeHelper.stopSehriAlarm(reactContext)
+            promise.resolve(true)
+        } catch (e: Exception) {
+            promise.reject("ALARM_STOP_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun triggerHaptic(style: String) {
+        AudioModeHelper.triggerHaptic(reactContext, style)
+    }
+
+    @ReactMethod
+    fun isCompassAvailable(promise: Promise) {
+        try {
+            val sm = reactContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            val rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            val mag = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+            val available = rot != null || (accel != null && mag != null)
+            val map = Arguments.createMap().apply {
+                putBoolean("available", available)
+                putString(
+                    "sensorType",
+                    when {
+                        rot != null -> "rotation_vector"
+                        accel != null && mag != null -> "accel_mag"
+                        else -> "none"
+                    },
+                )
+            }
+            promise.resolve(map)
+        } catch (e: Exception) {
+            promise.reject("COMPASS_CHECK_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun startCompass(latitude: Double, longitude: Double, promise: Promise) {
+        try {
+            stopCompassInternal()
+            val sm = reactContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            sensorManager = sm
+
+            // Offline magnetic-to-true-north declination correction
+            declinationDeg = try {
+                GeomagneticField(
+                    latitude.toFloat(),
+                    longitude.toFloat(),
+                    0f,
+                    System.currentTimeMillis(),
+                ).declination
+            } catch (_: Exception) {
+                0f
+            }
+
+            val rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            if (rot != null) {
+                compassUsingRotationVector = true
+                compassRunning = sm.registerListener(this, rot, SensorManager.SENSOR_DELAY_GAME)
+                promise.resolve(compassRunning)
+                return
+            }
+
+            val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            val mag = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+            if (accel != null && mag != null) {
+                compassUsingRotationVector = false
+                hasGravity = false
+                hasMagnetic = false
+                val ok1 = sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_GAME)
+                val ok2 = sm.registerListener(this, mag, SensorManager.SENSOR_DELAY_GAME)
+                compassRunning = ok1 && ok2
+                promise.resolve(compassRunning)
+                return
+            }
+
+            promise.resolve(false)
+        } catch (e: Exception) {
+            promise.reject("COMPASS_START_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun stopCompass() {
+        stopCompassInternal()
+    }
+
+    private fun stopCompassInternal() {
+        if (compassRunning) {
+            try {
+                sensorManager?.unregisterListener(this)
+            } catch (_: Exception) {
+            }
+            compassRunning = false
+        }
+    }
+
+    override fun invalidate() {
+        stopCompassInternal()
+        super.invalidate()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        lastAccuracy = accuracy
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        val now = System.currentTimeMillis()
+        if (now - lastEmitMs < 55L) {
+            return
+        }
+
+        val rotationMatrix = FloatArray(9)
+        val orientation = FloatArray(3)
+        var ready = false
+
+        if (compassUsingRotationVector && event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+            SensorManager.getOrientation(rotationMatrix, orientation)
+            ready = true
+        } else if (!compassUsingRotationVector) {
+            if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                System.arraycopy(event.values, 0, gravityReading, 0, 3)
+                hasGravity = true
+            } else if (event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
+                System.arraycopy(event.values, 0, magneticReading, 0, 3)
+                hasMagnetic = true
+            }
+            if (hasGravity && hasMagnetic) {
+                ready = SensorManager.getRotationMatrix(
+                    rotationMatrix,
+                    null,
+                    gravityReading,
+                    magneticReading,
+                )
+                if (ready) {
+                    SensorManager.getOrientation(rotationMatrix, orientation)
+                }
+            }
+        }
+
+        if (!ready) return
+
+        val azimuthRad = orientation[0]
+        val magneticDeg = Math.toDegrees(azimuthRad.toDouble()).toFloat()
+        val trueNorthDeg = ((magneticDeg + declinationDeg) % 360f + 360f) % 360f
+
+        lastEmitMs = now
+        val payload = Arguments.createMap().apply {
+            putDouble("heading", trueNorthDeg.toDouble())
+            putInt("accuracy", lastAccuracy)
+            putDouble("declination", declinationDeg.toDouble())
+        }
+        try {
+            reactContext
+                .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                .emit("QiblaHeading", payload)
+        } catch (_: Exception) {
         }
     }
 

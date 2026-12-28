@@ -40,6 +40,7 @@ import {Colors, Radius, Spacing} from '../theme';
 export type SettingsSection =
   | 'menu'
   | 'prayers'
+  | 'ramadan'
   | 'audio'
   | 'location'
   | 'permissions';
@@ -50,7 +51,7 @@ interface SettingsScreenProps {
   status: NativeStatus;
   activeSection: SettingsSection;
   onChangeSection: (section: SettingsSection) => void;
-  onUpdate: (patch: Partial<AppSettings>) => void;
+  onUpdate: (patch: Partial<AppSettings>, message?: string) => void;
   onUpdatePrayer: (
     prayer: PrayerKey,
     patch: Partial<AppSettings['prayers'][PrayerKey]>,
@@ -62,6 +63,8 @@ interface SettingsScreenProps {
   onTogglePauseToday: () => void;
   onTestCycle: () => void;
   onRestoreNow: () => void;
+  onTestSehriAlarm: () => void;
+  onStopSehriAlarm: () => void;
 }
 
 const AUDIO_MODES: Array<{id: AudioMode; label: string; hint: string}> = [
@@ -188,6 +191,8 @@ export function SettingsScreen({
   onTogglePauseToday,
   onTestCycle,
   onRestoreNow,
+  onTestSehriAlarm,
+  onStopSehriAlarm,
 }: SettingsScreenProps) {
   const [cityQuery, setCityQuery] = useState('');
   const [showCities, setShowCities] = useState(false);
@@ -601,6 +606,336 @@ export function SettingsScreen({
               accessibilityLabel="24-hour clock format"
             />
           </View>
+          <View style={styles.divider} />
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <Text style={styles.rowLabel}>Haptic feedback</Text>
+              <Text style={styles.helper}>
+                Gentle vibration on toggles and Qibla alignment
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={settings.hapticsEnabled}
+              onValueChange={hapticsEnabled =>
+                onUpdate(
+                  {hapticsEnabled},
+                  hapticsEnabled ? 'Haptics turned on' : 'Haptics turned off',
+                )
+              }
+              accessibilityLabel="Haptic feedback"
+            />
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  if (activeSection === 'ramadan') {
+    return (
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}>
+        {renderBackHeader(
+          'Ramadan, Alarms & Reminders',
+          'Pre-prayer notifications, Sehri wake-up alarm, Iftar alerts, and Taraweeh silence.',
+        )}
+
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <Text style={styles.cardHeading}>Pre-Prayer Notifications</Text>
+              <Text style={styles.helper}>
+                Gentle alert before every daily prayer starts
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={settings.prayerReminderEnabled}
+              onValueChange={prayerReminderEnabled =>
+                onUpdate(
+                  {prayerReminderEnabled},
+                  prayerReminderEnabled
+                    ? 'Prayer reminders enabled'
+                    : 'Prayer reminders turned off',
+                )
+              }
+              accessibilityLabel="Pre-prayer notifications"
+            />
+          </View>
+          {settings.prayerReminderEnabled ? (
+            <>
+              <View style={styles.divider} />
+              <StepperRow
+                label="Remind before Azan"
+                valueText={
+                  settings.prayerReminderMinutesBefore === 0
+                    ? 'At Azan'
+                    : `${settings.prayerReminderMinutesBefore} min`
+                }
+                canDecrement={settings.prayerReminderMinutesBefore > 0}
+                canIncrement={settings.prayerReminderMinutesBefore < 30}
+                onDecrement={() =>
+                  onUpdate({
+                    prayerReminderMinutesBefore: clamp(
+                      settings.prayerReminderMinutesBefore - 1,
+                      0,
+                      30,
+                    ),
+                  })
+                }
+                onIncrement={() =>
+                  onUpdate({
+                    prayerReminderMinutesBefore: clamp(
+                      settings.prayerReminderMinutesBefore + 1,
+                      0,
+                      30,
+                    ),
+                  })
+                }
+              />
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Ramadan Mode</Text>
+          <View style={styles.segmentRow}>
+            {(
+              [
+                {id: 'auto', label: 'Auto'},
+                {id: 'on', label: 'Always On'},
+                {id: 'off', label: 'Off'},
+              ] as const
+            ).map(opt => {
+              const active = settings.ramadanModeOverride === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() =>
+                    onUpdate(
+                      {ramadanModeOverride: opt.id},
+                      `Ramadan mode set to ${opt.label}`,
+                    )
+                  }
+                  style={[styles.segment, active && styles.segmentActive]}>
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      active && styles.segmentTextActive,
+                    ]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <StepperRow
+            label="Hijri moon-sighting offset"
+            hint="Adjust ±1–2 days for local sighting"
+            valueText={
+              settings.hijriOffsetDays > 0
+                ? `+${settings.hijriOffsetDays}d`
+                : `${settings.hijriOffsetDays}d`
+            }
+            canDecrement={settings.hijriOffsetDays > -2}
+            canIncrement={settings.hijriOffsetDays < 2}
+            onDecrement={() =>
+              onUpdate({
+                hijriOffsetDays: clamp(settings.hijriOffsetDays - 1, -2, 2),
+              })
+            }
+            onIncrement={() =>
+              onUpdate({
+                hijriOffsetDays: clamp(settings.hijriOffsetDays + 1, -2, 2),
+              })
+            }
+          />
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <Text style={styles.cardHeading}>Sehri Wake-Up Alarm</Text>
+              <Text style={styles.helper}>
+                Rings with alarm audio before Fajr during Ramadan
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={settings.sehriAlarmEnabled}
+              onValueChange={sehriAlarmEnabled =>
+                onUpdate({sehriAlarmEnabled})
+              }
+              accessibilityLabel="Sehri wake-up alarm"
+            />
+          </View>
+          {settings.sehriAlarmEnabled ? (
+            <>
+              <View style={styles.divider} />
+              <StepperRow
+                label="Ring before Fajr"
+                valueText={`${settings.sehriAlarmMinutesBefore} min`}
+                canDecrement={settings.sehriAlarmMinutesBefore > 15}
+                canIncrement={settings.sehriAlarmMinutesBefore < 120}
+                onDecrement={() =>
+                  onUpdate({
+                    sehriAlarmMinutesBefore: clamp(
+                      settings.sehriAlarmMinutesBefore - 5,
+                      15,
+                      120,
+                    ),
+                  })
+                }
+                onIncrement={() =>
+                  onUpdate({
+                    sehriAlarmMinutesBefore: clamp(
+                      settings.sehriAlarmMinutesBefore + 5,
+                      15,
+                      120,
+                    ),
+                  })
+                }
+              />
+              <View style={styles.btnRow}>
+                <Pressable
+                  onPress={onTestSehriAlarm}
+                  style={({pressed}) => [
+                    styles.secondaryBtn,
+                    styles.flex,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.secondaryBtnText}>Test Alarm</Text>
+                </Pressable>
+                <Pressable
+                  onPress={onStopSehriAlarm}
+                  style={({pressed}) => [
+                    styles.secondaryBtn,
+                    styles.flex,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.secondaryBtnText}>Stop</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <Text style={styles.cardHeading}>Iftar Notification</Text>
+              <Text style={styles.helper}>
+                Gentle alert before Maghrib during Ramadan
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={settings.iftarNotifyEnabled}
+              onValueChange={iftarNotifyEnabled =>
+                onUpdate({iftarNotifyEnabled})
+              }
+              accessibilityLabel="Iftar notification"
+            />
+          </View>
+          {settings.iftarNotifyEnabled ? (
+            <>
+              <View style={styles.divider} />
+              <StepperRow
+                label="Notify before Maghrib"
+                valueText={
+                  settings.iftarNotifyMinutesBefore === 0
+                    ? 'At Iftar'
+                    : `${settings.iftarNotifyMinutesBefore} min`
+                }
+                canDecrement={settings.iftarNotifyMinutesBefore > 0}
+                canIncrement={settings.iftarNotifyMinutesBefore < 45}
+                onDecrement={() =>
+                  onUpdate({
+                    iftarNotifyMinutesBefore: clamp(
+                      settings.iftarNotifyMinutesBefore - 5,
+                      0,
+                      45,
+                    ),
+                  })
+                }
+                onIncrement={() =>
+                  onUpdate({
+                    iftarNotifyMinutesBefore: clamp(
+                      settings.iftarNotifyMinutesBefore + 5,
+                      0,
+                      45,
+                    ),
+                  })
+                }
+              />
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <Text style={styles.cardHeading}>Taraweeh Silent Override</Text>
+              <Text style={styles.helper}>
+                Extends Isha silent window during Ramadan nights
+              </Text>
+            </View>
+            <ToggleSwitch
+              value={settings.taraweehEnabled}
+              onValueChange={taraweehEnabled => onUpdate({taraweehEnabled})}
+              accessibilityLabel="Taraweeh silent override"
+            />
+          </View>
+          {settings.taraweehEnabled ? (
+            <>
+              <View style={styles.divider} />
+              <StepperRow
+                label="Start after Isha Azan"
+                valueText={formatSignedMinutes(settings.taraweehOffsetMinutes)}
+                canDecrement={settings.taraweehOffsetMinutes > 0}
+                canIncrement={settings.taraweehOffsetMinutes < 60}
+                onDecrement={() =>
+                  onUpdate({
+                    taraweehOffsetMinutes: clamp(
+                      settings.taraweehOffsetMinutes - 5,
+                      0,
+                      60,
+                    ),
+                  })
+                }
+                onIncrement={() =>
+                  onUpdate({
+                    taraweehOffsetMinutes: clamp(
+                      settings.taraweehOffsetMinutes + 5,
+                      0,
+                      60,
+                    ),
+                  })
+                }
+              />
+              <StepperRow
+                label="Taraweeh duration"
+                valueText={`${settings.taraweehDurationMinutes} min`}
+                canDecrement={settings.taraweehDurationMinutes > 30}
+                canIncrement={settings.taraweehDurationMinutes < 150}
+                onDecrement={() =>
+                  onUpdate({
+                    taraweehDurationMinutes: clamp(
+                      settings.taraweehDurationMinutes - 5,
+                      30,
+                      150,
+                    ),
+                  })
+                }
+                onIncrement={() =>
+                  onUpdate({
+                    taraweehDurationMinutes: clamp(
+                      settings.taraweehDurationMinutes + 5,
+                      30,
+                      150,
+                    ),
+                  })
+                }
+              />
+            </>
+          ) : null}
         </View>
       </ScrollView>
     );
@@ -1029,6 +1364,24 @@ export function SettingsScreen({
         />
         <View style={styles.dividerInset} />
         <MenuRow
+          title="Ramadan, Alarms & Reminders"
+          subtitle={`Pre-prayer ${
+            settings.prayerReminderEnabled
+              ? `${settings.prayerReminderMinutesBefore}m`
+              : 'Off'
+          } · Sehri ${
+            settings.sehriAlarmEnabled
+              ? `${settings.sehriAlarmMinutesBefore}m`
+              : 'Off'
+          } · Taraweeh ${
+            settings.taraweehEnabled
+              ? `${settings.taraweehDurationMinutes}m`
+              : 'Off'
+          }`}
+          onPress={() => onChangeSection('ramadan')}
+        />
+        <View style={styles.dividerInset} />
+        <MenuRow
           title="Audio & Restore"
           subtitle={`${audioSummary}${settings.muteMedia ? ' · Media muted' : ''}`}
           onPress={() => onChangeSection('audio')}
@@ -1056,7 +1409,7 @@ export function SettingsScreen({
       </View>
 
       <Text style={styles.versionNote}>
-        NamazSilent v1.1.0 · 100% Offline &amp; Private · No internet permission
+        NamazSilent v1.2.0 · 100% Offline &amp; Private · No internet permission
       </Text>
     </ScrollView>
   );

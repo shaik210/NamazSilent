@@ -12,9 +12,11 @@ import {
   PRAYER_LABELS,
   PRAYER_ORDER,
   PrayerKey,
+  ReminderEvent,
   SilentWindow,
 } from './types';
-import {formatDateKey} from './format';
+import {formatClock, formatDateKey} from './format';
+import {getRamadanStatus} from './hijri';
 
 const MINUTE_MS = 60 * 1000;
 
@@ -65,10 +67,6 @@ export function buildCalculationParameters(
   return params;
 }
 
-/**
- * Truncates a timestamp down to the exact minute boundary so start/end alarms
- * match what is displayed on screen cleanly.
- */
 function roundToMinute(ms: number): number {
   return Math.floor(ms / MINUTE_MS) * MINUTE_MS;
 }
@@ -90,6 +88,11 @@ export function calculateDayWindows(
   const prayerTimes = new PrayerTimes(coordinates, localDay, params);
   const dateKey = formatDateKey(localDay);
   const isFriday = localDay.getDay() === 5;
+  const ramadan = getRamadanStatus(
+    localDay,
+    settings.hijriOffsetDays,
+    settings.ramadanModeOverride,
+  );
 
   const timesByKey: Record<PrayerKey, Date> = {
     fajr: prayerTimes.fajr,
@@ -102,11 +105,18 @@ export function calculateDayWindows(
   return PRAYER_ORDER.map(prayer => {
     const rule = settings.prayers[prayer];
     const isJumuah = isFriday && prayer === 'dhuhr' && settings.jumuahEnabled;
+    const isTaraweeh =
+      ramadan.isRamadan && prayer === 'isha' && settings.taraweehEnabled;
+
     const offsetMinutes = isJumuah
       ? settings.jumuahOffsetMinutes
+      : isTaraweeh
+      ? settings.taraweehOffsetMinutes
       : rule.offsetMinutes;
     const durationMinutes = isJumuah
       ? settings.jumuahDurationMinutes
+      : isTaraweeh
+      ? settings.taraweehDurationMinutes
       : rule.durationMinutes;
 
     const azanMs = roundToMinute(timesByKey[prayer].getTime());
@@ -116,8 +126,13 @@ export function calculateDayWindows(
     return {
       id: `${dateKey}_${prayer}`,
       prayer,
-      label: isJumuah ? "Jumu'ah" : PRAYER_LABELS[prayer],
+      label: isJumuah
+        ? "Jumu'ah"
+        : isTaraweeh
+        ? 'Isha & Taraweeh'
+        : PRAYER_LABELS[prayer],
       isJumuah,
+      isTaraweeh,
       azanMs,
       startMs,
       endMs,
@@ -130,10 +145,6 @@ export function calculateDayWindows(
   });
 }
 
-/**
- * Generates precomputed silent windows for the next `days` days (default 30)
- * so the native Android AlarmManager can operate fully offline without booting JS.
- */
 export function generateScheduleWindows(
   settings: AppSettings,
   fromDate: Date = new Date(),
@@ -149,6 +160,100 @@ export function generateScheduleWindows(
     all.push(...calculateDayWindows(d, settings));
   }
   return all;
+}
+
+/**
+ * Generates precomputed 30-day reminders:
+ * - Pre-prayer gentle notification (every prayer when enabled)
+ * - Pre-Sehri alarm (Ramadan only when enabled)
+ * - Pre-Iftar notification with dua snippet (Ramadan only when enabled)
+ */
+export function generateReminders(
+  settings: AppSettings,
+  fromDate: Date = new Date(),
+  days: number = 30,
+): ReminderEvent[] {
+  const events: ReminderEvent[] = [];
+
+  for (let i = 0; i < days; i++) {
+    const d = new Date(
+      fromDate.getFullYear(),
+      fromDate.getMonth(),
+      fromDate.getDate() + i,
+    );
+    const dateKey = formatDateKey(d);
+    const dayWindows = calculateDayWindows(d, settings);
+    const ramadan = getRamadanStatus(
+      d,
+      settings.hijriOffsetDays,
+      settings.ramadanModeOverride,
+    );
+
+    if (settings.prayerReminderEnabled) {
+      const leadMin = clamp(settings.prayerReminderMinutesBefore, 0, 30);
+      for (const win of dayWindows) {
+        const triggerAtMs = win.azanMs - leadMin * MINUTE_MS;
+        const azanStr = formatClock(win.azanMs, settings.use24Hour);
+        events.push({
+          id: `${dateKey}_rem_${win.prayer}`,
+          type: 'prayer',
+          triggerAtMs,
+          prayer: win.prayer,
+          title:
+            leadMin === 0
+              ? `${win.label} time`
+              : `${win.label} in ${leadMin} min`,
+          body: win.enabled
+            ? `Azan ${azanStr} · Phone will silence at ${formatClock(
+                win.startMs,
+                settings.use24Hour,
+              )}`
+            : `Azan at ${azanStr}`,
+        });
+      }
+    }
+
+    if (ramadan.isRamadan) {
+      const fajr = dayWindows.find(w => w.prayer === 'fajr');
+      const maghrib = dayWindows.find(w => w.prayer === 'maghrib');
+
+      if (fajr && settings.sehriAlarmEnabled) {
+        const leadMin = clamp(settings.sehriAlarmMinutesBefore, 10, 120);
+        events.push({
+          id: `${dateKey}_sehri`,
+          type: 'sehri',
+          triggerAtMs: fajr.azanMs - leadMin * MINUTE_MS,
+          prayer: 'fajr',
+          title: `Sehri Alarm — Ramadan Day ${ramadan.ramadanDay}`,
+          body: `Sehri ends at ${formatClock(
+            fajr.azanMs,
+            settings.use24Hour,
+          )} (${leadMin} min left).`,
+        });
+      }
+
+      if (maghrib && settings.iftarNotifyEnabled) {
+        const leadMin = clamp(settings.iftarNotifyMinutesBefore, 0, 45);
+        events.push({
+          id: `${dateKey}_iftar`,
+          type: 'iftar',
+          triggerAtMs: maghrib.azanMs - leadMin * MINUTE_MS,
+          prayer: 'maghrib',
+          title:
+            leadMin === 0
+              ? `Iftar Time — Ramadan Day ${ramadan.ramadanDay}`
+              : `Iftar in ${leadMin} min — Day ${ramadan.ramadanDay}`,
+          body: `Maghrib at ${formatClock(
+            maghrib.azanMs,
+            settings.use24Hour,
+          )}. Make dua before breaking your fast.`,
+        });
+      }
+    }
+  }
+
+  events.sort((a, b) => a.triggerAtMs - b.triggerAtMs);
+  return events;
 }
 
 export function findNextUpcomingWindow(
