@@ -2,6 +2,7 @@ import React from 'react';
 import {Pressable, Share, StyleSheet, Text, View} from 'react-native';
 import {formatShareMessage, ReflectionItem} from '../content/reflections';
 import {Colors, Radius, Spacing} from '../theme';
+import {Icon} from './Icon';
 
 interface ReflectionCardProps {
   item: ReflectionItem;
@@ -32,6 +33,11 @@ export function ReflectionCard({
             styles.badge,
             isQuran ? styles.quranBadge : styles.hadithBadge,
           ]}>
+          <Icon
+            name={isQuran ? 'book' : 'moon'}
+            size={11}
+            color={isQuran ? '#8C6214' : Colors.primary}
+          />
           <Text
             style={[
               styles.badgeText,
@@ -58,28 +64,36 @@ export function ReflectionCard({
         <View style={styles.leftActions}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save reminder'}
             onPress={() => onToggleBookmark(item.id)}
             style={({pressed}) => [
               styles.actionBtn,
               isBookmarked && styles.actionBtnSaved,
               pressed && styles.pressed,
             ]}>
+            <Icon
+              name={isBookmarked ? 'bookmark_filled' : 'bookmark'}
+              size={14}
+              color={isBookmarked ? '#8C6214' : Colors.textMuted}
+            />
             <Text
               style={[
                 styles.actionText,
                 isBookmarked && styles.actionTextSaved,
               ]}>
-              {isBookmarked ? '★ Saved' : '☆ Save'}
+              {isBookmarked ? 'Saved' : 'Save'}
             </Text>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Share reminder"
             onPress={handleShare}
             style={({pressed}) => [
               styles.actionBtn,
               pressed && styles.pressed,
             ]}>
+            <Icon name="share" size={14} color={Colors.textMuted} />
             <Text style={styles.actionText}>Share</Text>
           </Pressable>
         </View>
@@ -87,12 +101,14 @@ export function ReflectionCard({
         {onNext ? (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Show another reminder"
             onPress={onNext}
             style={({pressed}) => [
-              styles.actionBtn,
+              styles.nextBtn,
               pressed && styles.pressed,
             ]}>
-            <Text style={styles.nextText}>Another ›</Text>
+            <Icon name="refresh" size={13} color={Colors.primary} />
+            <Text style={styles.nextText}>Another</Text>
           </Pressable>
         ) : null}
       </View>
@@ -106,6 +122,11 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     borderWidth: 1,
     gap: Spacing.sm,
+    elevation: 2,
+    shadowColor: '#13221D',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: {width: 0, height: 2},
   },
   quranCard: {
     backgroundColor: '#FCF8F0',
@@ -121,8 +142,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: Radius.pill,
   },
   quranBadge: {
@@ -148,8 +172,8 @@ const styles = StyleSheet.create({
     color: Colors.textSubtle,
   },
   arabicText: {
-    fontSize: 21,
-    lineHeight: 34,
+    fontSize: 22,
+    lineHeight: 36,
     textAlign: 'right',
     color: '#1C2E26',
     fontWeight: '500',
@@ -176,7 +200,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: Spacing.xs,
+    paddingTop: Spacing.sm,
     borderTopWidth: 1,
     borderTopColor: 'rgba(19, 34, 29, 0.06)',
     marginTop: 2,
@@ -186,8 +210,11 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   actionBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: Radius.pill,
     backgroundColor: 'rgba(19, 34, 29, 0.05)',
   },
@@ -201,6 +228,15 @@ const styles = StyleSheet.create({
   },
   actionTextSaved: {
     color: '#8C6214',
+  },
+  nextBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.primaryLight,
   },
   nextText: {
     fontSize: 12,

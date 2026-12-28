@@ -1,6 +1,7 @@
 import React, {useEffect, useRef} from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Colors, Radius, Spacing} from '../theme';
+import {Icon} from './Icon';
 
 export type ToastTone = 'success' | 'warning' | 'info';
 
@@ -68,6 +69,19 @@ export function ToastBanner({toast, onDismiss}: ToastBannerProps) {
     return null;
   }
 
+  const iconName =
+    toast.tone === 'warning'
+      ? 'alert'
+      : toast.tone === 'info'
+      ? 'info'
+      : 'check';
+  const iconColor =
+    toast.tone === 'warning'
+      ? '#F5C45E'
+      : toast.tone === 'info'
+      ? '#9CC7B7'
+      : '#4ADE80';
+
   return (
     <View pointerEvents="box-none" style={styles.overlay}>
       <Animated.View
@@ -80,16 +94,7 @@ export function ToastBanner({toast, onDismiss}: ToastBannerProps) {
             : styles.bannerSuccess,
           {opacity, transform: [{translateY}]},
         ]}>
-        <View
-          style={[
-            styles.dot,
-            toast.tone === 'warning'
-              ? styles.dotWarn
-              : toast.tone === 'info'
-              ? styles.dotInfo
-              : styles.dotSuccess,
-          ]}
-        />
+        <Icon name={iconName} size={15} color={iconColor} />
         <Text style={styles.message} numberOfLines={2}>
           {toast.message}
         </Text>
@@ -103,6 +108,7 @@ export function ToastBanner({toast, onDismiss}: ToastBannerProps) {
               fn?.();
             }}
             style={styles.actionBtn}>
+            <Icon name="undo" size={12} color="#A7F3D0" />
             <Text style={styles.actionText}>{toast.actionLabel}</Text>
           </Pressable>
         ) : null}
@@ -116,7 +122,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: Spacing.lg,
     right: Spacing.lg,
-    bottom: 74,
+    bottom: 82,
     alignItems: 'center',
     zIndex: 50,
   },
@@ -130,7 +136,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     elevation: 6,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.22,
     shadowRadius: 8,
     shadowOffset: {width: 0, height: 3},
   },
@@ -143,20 +149,6 @@ const styles = StyleSheet.create({
   bannerInfo: {
     backgroundColor: '#23312C',
   },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  dotSuccess: {
-    backgroundColor: '#4ADE80',
-  },
-  dotWarn: {
-    backgroundColor: '#F5C45E',
-  },
-  dotInfo: {
-    backgroundColor: '#9CC7B7',
-  },
   message: {
     flexShrink: 1,
     color: Colors.textOnDark,
@@ -164,8 +156,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   actionBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: Radius.pill,
     backgroundColor: 'rgba(255,255,255,0.16)',
   },

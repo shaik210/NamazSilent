@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {AppState, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Icon} from '../components/Icon';
 import {
   checkCompassAvailable,
   startCompass,
@@ -124,7 +125,8 @@ export function QiblaScreen({settings}: QiblaScreenProps) {
 
       {needsCalibration ? (
         <View style={styles.warnBanner}>
-          <Text style={styles.warnText}>
+          <Icon name="alert" size={16} color="#8C6214" />
+          <Text style={[styles.warnText, styles.flex]}>
             Low compass accuracy. Move your phone slowly in a figure-8 away from
             magnets or laptops to calibrate.
           </Text>
@@ -254,11 +256,17 @@ const styles = StyleSheet.create({
     marginTop: -6,
   },
   warnBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
     backgroundColor: Colors.accentLight,
     borderWidth: 1,
     borderColor: 'rgba(201, 150, 59, 0.5)',
     borderRadius: Radius.md,
     padding: Spacing.md,
+  },
+  flex: {
+    flex: 1,
   },
   warnText: {
     fontSize: 12,

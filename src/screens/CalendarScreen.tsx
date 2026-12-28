@@ -1,5 +1,6 @@
 import React, {useMemo, useState} from 'react';
 import {Pressable, ScrollView, Share, StyleSheet, Text, View} from 'react-native';
+import {Icon} from '../components/Icon';
 import {RAMADAN_DUAS} from '../content/reflections';
 import {clamp} from '../prayer/calculator';
 import {formatDateHeader} from '../prayer/format';
@@ -174,9 +175,11 @@ export function CalendarScreen({
           <View style={styles.card}>
             <View style={styles.monthHeader}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous month"
                 onPress={goPrevMonth}
                 style={({pressed}) => [styles.navBtn, pressed && styles.pressed]}>
-                <Text style={styles.navBtnText}>‹</Text>
+                <Icon name="chevron_left" size={18} color={Colors.primary} />
               </Pressable>
               <View style={styles.monthTitleWrap}>
                 <Text style={styles.monthTitle}>
@@ -187,9 +190,11 @@ export function CalendarScreen({
                 </Pressable>
               </View>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next month"
                 onPress={goNextMonth}
                 style={({pressed}) => [styles.navBtn, pressed && styles.pressed]}>
-                <Text style={styles.navBtnText}>›</Text>
+                <Icon name="chevron_right" size={18} color={Colors.primary} />
               </Pressable>
             </View>
 
@@ -400,8 +405,9 @@ export function CalendarScreen({
                       message: `${dua.title}\n${dua.arabic}\n${dua.transliteration}\n“${dua.translation}”\n— ${dua.source}\n\nShared from NamazSilent`,
                     }).catch(() => {})
                   }
-                  hitSlop={8}>
-                  <Text style={styles.todayLink}>Share</Text>
+                  hitSlop={8}
+                  style={styles.shareBtn}>
+                  <Icon name="share" size={14} color={Colors.primary} />
                 </Pressable>
               </View>
               <Text style={styles.arabic}>{dua.arabic}</Text>
@@ -775,6 +781,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: Colors.primary,
+  },
+  shareBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(15, 106, 82, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: {
     opacity: 0.78,

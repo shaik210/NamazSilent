@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import {Icon, IconName} from '../components/Icon';
 import {StepperRow} from '../components/StepperRow';
 import {ToggleSwitch} from '../components/ToggleSwitch';
 import {
@@ -65,6 +66,7 @@ interface SettingsScreenProps {
   onRestoreNow: () => void;
   onTestSehriAlarm: () => void;
   onStopSehriAlarm: () => void;
+  onResetDefaults: () => void;
 }
 
 const AUDIO_MODES: Array<{id: AudioMode; label: string; hint: string}> = [
@@ -79,6 +81,9 @@ const RESTORE_MODES: Array<{id: RestorePolicy; label: string}> = [
 ];
 
 interface MenuRowProps {
+  icon: IconName;
+  iconBg: string;
+  iconColor: string;
   title: string;
   subtitle: string;
   badgeText?: string;
@@ -87,6 +92,9 @@ interface MenuRowProps {
 }
 
 function MenuRow({
+  icon,
+  iconBg,
+  iconColor,
   title,
   subtitle,
   badgeText,
@@ -97,6 +105,9 @@ function MenuRow({
     <Pressable
       onPress={onPress}
       style={({pressed}) => [styles.menuRow, pressed && styles.pressed]}>
+      <View style={[styles.menuIconBox, {backgroundColor: iconBg}]}>
+        <Icon name={icon} size={18} color={iconColor} />
+      </View>
       <View style={styles.flex}>
         <Text style={styles.menuTitle}>{title}</Text>
         <Text style={styles.menuSub} numberOfLines={1}>
@@ -119,7 +130,7 @@ function MenuRow({
             </Text>
           </View>
         ) : null}
-        <Text style={styles.chevron}>›</Text>
+        <Icon name="chevron_right" size={16} color={Colors.textSubtle} />
       </View>
     </Pressable>
   );
@@ -153,7 +164,17 @@ function PermissionItem({
             ? styles.dotOptional
             : styles.dotWarn,
         ]}>
-        <Text style={styles.statusDotText}>{granted ? '✓' : '!'}</Text>
+        <Icon
+          name={granted ? 'check' : 'alert'}
+          size={14}
+          color={
+            granted
+              ? Colors.primary
+              : optional
+              ? '#8C6214'
+              : Colors.danger
+          }
+        />
       </View>
       <View style={styles.flex}>
         <Text style={styles.permTitle}>
@@ -193,6 +214,7 @@ export function SettingsScreen({
   onRestoreNow,
   onTestSehriAlarm,
   onStopSehriAlarm,
+  onResetDefaults,
 }: SettingsScreenProps) {
   const [cityQuery, setCityQuery] = useState('');
   const [showCities, setShowCities] = useState(false);
@@ -319,7 +341,8 @@ export function SettingsScreen({
         onPress={() => onChangeSection('menu')}
         hitSlop={10}
         style={({pressed}) => [styles.backBtn, pressed && styles.pressed]}>
-        <Text style={styles.backBtnText}>‹ Settings</Text>
+        <Icon name="chevron_left" size={16} color={Colors.primary} />
+        <Text style={styles.backBtnText}>Settings</Text>
       </Pressable>
       <Text style={styles.title}>{heading}</Text>
       <Text style={styles.subtitle}>{desc}</Text>
@@ -1354,6 +1377,9 @@ export function SettingsScreen({
 
       <View style={styles.menuCard}>
         <MenuRow
+          icon="clock"
+          iconBg="#E3F2EC"
+          iconColor={Colors.primary}
           title="Prayer Rules & Jumu’ah"
           subtitle={`${enabledPrayerCount}/5 prayers · ${settings.defaultDurationMinutes}m default${
             settings.jumuahEnabled
@@ -1364,6 +1390,9 @@ export function SettingsScreen({
         />
         <View style={styles.dividerInset} />
         <MenuRow
+          icon="moon"
+          iconBg="#EFEBF8"
+          iconColor="#513D82"
           title="Ramadan, Alarms & Reminders"
           subtitle={`Pre-prayer ${
             settings.prayerReminderEnabled
@@ -1382,12 +1411,18 @@ export function SettingsScreen({
         />
         <View style={styles.dividerInset} />
         <MenuRow
+          icon="volume"
+          iconBg="#FBF3E4"
+          iconColor="#8C6214"
           title="Audio & Restore"
           subtitle={`${audioSummary}${settings.muteMedia ? ' · Media muted' : ''}`}
           onPress={() => onChangeSection('audio')}
         />
         <View style={styles.dividerInset} />
         <MenuRow
+          icon="map_pin"
+          iconBg="#E6F0F8"
+          iconColor="#22577A"
           title="Location & Calculation"
           subtitle={`${settings.location.label.split(',')[0]} · ${methodLabel} · ${
             settings.madhab === 'hanafi' ? 'Hanafi' : 'Shafi'
@@ -1396,6 +1431,9 @@ export function SettingsScreen({
         />
         <View style={styles.dividerInset} />
         <MenuRow
+          icon="shield"
+          iconBg={missingCritical ? Colors.dangerLight : '#E3F2EC'}
+          iconColor={missingCritical ? Colors.danger : Colors.primary}
           title="Permissions & Reliability"
           subtitle={
             missingCritical
@@ -1408,8 +1446,29 @@ export function SettingsScreen({
         />
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() =>
+          Alert.alert(
+            'Reset to Defaults?',
+            'This resets durations, offsets, audio modes, and reminders to factory defaults. Your saved Quran & Hadith bookmarks and Roza/Juz progress stay safe.',
+            [
+              {text: 'Cancel', style: 'cancel'},
+              {
+                text: 'Reset',
+                style: 'destructive',
+                onPress: onResetDefaults,
+              },
+            ],
+          )
+        }
+        style={({pressed}) => [styles.resetRow, pressed && styles.pressed]}>
+        <Icon name="undo" size={16} color={Colors.danger} />
+        <Text style={styles.resetText}>Reset Schedule Settings to Default</Text>
+      </Pressable>
+
       <Text style={styles.versionNote}>
-        NamazSilent v1.2.0 · 100% Offline &amp; Private · No internet permission
+        NamazSilent v1.3.0 · 100% Offline &amp; Private · No internet permission
       </Text>
     </ScrollView>
   );
@@ -1425,9 +1484,35 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
     alignSelf: 'flex-start',
     paddingVertical: 4,
     paddingRight: 10,
+  },
+  menuIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(182, 70, 61, 0.25)',
+    paddingVertical: 13,
+  },
+  resetText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.danger,
   },
   backBtnText: {
     fontSize: 14,

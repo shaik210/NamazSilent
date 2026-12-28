@@ -4,8 +4,8 @@ An offline-first React Native Android app that automatically switches your phone
 
 ## Download APK
 
-- **[Download NamazSilent-v1.2.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.2.0.apk)** — Latest (Feedback Banner + Undo, Qibla Compass Tab, Hijri Calendar, Ramadan Countdown/Hub, Sehri Alarm, Iftar & Pre-Prayer Reminders, Taraweeh Silence)
-- Previous: [v1.1.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk) · [v1.0.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
+- **[Download NamazSilent-v1.3.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.3.0.apk)** — Latest (Production Icon Navigation, Tinted Settings Badges, Tomorrow Label, ErrorBoundary, Reset Defaults, Launch Theme Polish)
+- Previous: [v1.2.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.2.0.apk) · [v1.1.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk) · [v1.0.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
 
 ## Key Features
 

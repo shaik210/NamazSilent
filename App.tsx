@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import {ErrorBoundary} from './src/components/ErrorBoundary';
+import {Icon, IconName} from './src/components/Icon';
 import {ToastBanner, ToastState, ToastTone} from './src/components/ToastBanner';
 import {
   getDailyHadithIndex,
@@ -325,6 +327,28 @@ function MainApp() {
     updateSettings,
   ]);
 
+  const handleResetDefaults = useCallback(() => {
+    const previous = settings;
+    const next: AppSettings = {
+      ...DEFAULT_SETTINGS,
+      location: settings.location,
+      bookmarkedIds: settings.bookmarkedIds,
+      rozaLog: settings.rozaLog,
+      juzCompleted: settings.juzCompleted,
+    };
+    setSettings(next);
+    if (hydrated) {
+      syncAll(next);
+    }
+    showToast('Settings reset to default', 'info', 'Undo', () => {
+      setSettings(previous);
+      if (hydrated) {
+        syncAll(previous);
+      }
+      showToast('Previous settings restored', 'success');
+    });
+  }, [hydrated, settings, showToast, syncAll]);
+
   const toggleBookmark = useCallback(
     (id: string) => {
       const exists = settings.bookmarkedIds.includes(id);
@@ -510,14 +534,32 @@ function MainApp() {
       (getDailyHadithIndex(nowMs) + hadithOffset) % HADITH_REFLECTIONS.length
     ];
 
-  const tabs: Array<{key: TabKey; label: string; badge?: boolean}> = [
-    {key: 'home', label: 'Home'},
-    {key: 'qibla', label: 'Qibla'},
-    {key: 'calendar', label: 'Hijri'},
-    {key: 'reflect', label: 'Reflect'},
+  const tabs: Array<{
+    key: TabKey;
+    label: string;
+    icon: IconName;
+    iconActive: IconName;
+    badge?: boolean;
+  }> = [
+    {key: 'home', label: 'Home', icon: 'home', iconActive: 'home_filled'},
+    {
+      key: 'qibla',
+      label: 'Qibla',
+      icon: 'compass',
+      iconActive: 'compass_filled',
+    },
+    {
+      key: 'calendar',
+      label: 'Hijri',
+      icon: 'calendar',
+      iconActive: 'calendar_filled',
+    },
+    {key: 'reflect', label: 'Reflect', icon: 'book', iconActive: 'book_filled'},
     {
       key: 'settings',
       label: 'Settings',
+      icon: 'settings',
+      iconActive: 'settings_filled',
       badge:
         status.nativeAvailable &&
         (!status.permissions.dndAccess || !status.permissions.exactAlarm),
@@ -588,6 +630,7 @@ function MainApp() {
             onRestoreNow={handleRestoreNow}
             onTestSehriAlarm={handleTestSehriAlarm}
             onStopSehriAlarm={handleStopSehriAlarm}
+            onResetDefaults={handleResetDefaults}
           />
         )}
       </View>
@@ -601,6 +644,7 @@ function MainApp() {
             <Pressable
               key={item.key}
               accessibilityRole="tab"
+              accessibilityLabel={item.label}
               accessibilityState={{selected: active}}
               onPress={() => {
                 if (item.key === 'settings' && tab === 'settings') {
@@ -611,15 +655,21 @@ function MainApp() {
                 }
                 setTab(item.key);
               }}
-              style={[styles.tabItem, active && styles.tabItemActive]}>
-              <View style={styles.tabLabelWrap}>
-                <Text
-                  style={[styles.tabLabel, active && styles.tabLabelActive]}
-                  numberOfLines={1}>
-                  {item.label}
-                </Text>
+              style={styles.tabItem}>
+              <View
+                style={[styles.iconPill, active && styles.iconPillActive]}>
+                <Icon
+                  name={active ? item.iconActive : item.icon}
+                  size={20}
+                  color={active ? Colors.primary : Colors.textMuted}
+                />
                 {item.badge ? <View style={styles.tabBadge} /> : null}
               </View>
+              <Text
+                style={[styles.tabLabel, active && styles.tabLabelActive]}
+                numberOfLines={1}>
+                {item.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -631,7 +681,9 @@ function MainApp() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <MainApp />
+      <ErrorBoundary>
+        <MainApp />
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
@@ -649,38 +701,51 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.sm,
-    gap: 4,
+    paddingHorizontal: Spacing.xs,
+    paddingTop: 6,
+    paddingBottom: 6,
+    elevation: 10,
+    shadowColor: '#0D2E25',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: {width: 0, height: -3},
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: Radius.md,
+    gap: 2,
+    paddingVertical: 2,
   },
-  tabItemActive: {
+  iconPill: {
+    width: 52,
+    height: 30,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: {
     backgroundColor: Colors.primaryLight,
   },
-  tabLabelWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '600',
     color: Colors.textMuted,
+    letterSpacing: 0.1,
   },
   tabLabelActive: {
     color: Colors.primary,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   tabBadge: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.accent,
+    position: 'absolute',
+    top: 4,
+    right: 12,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: Colors.danger,
+    borderWidth: 1.5,
+    borderColor: Colors.surface,
   },
 });
