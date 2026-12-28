@@ -1,0 +1,27 @@
+import {LocationConfig} from './types';
+
+export const CITY_PRESETS: LocationConfig[] = [
+  {label: 'Mumbai, India', latitude: 19.076, longitude: 72.8777, source: 'preset'},
+  {label: 'Delhi, India', latitude: 28.6139, longitude: 77.209, source: 'preset'},
+  {label: 'Hyderabad, India', latitude: 17.385, longitude: 78.4867, source: 'preset'},
+  {label: 'Bengaluru, India', latitude: 12.9716, longitude: 77.5946, source: 'preset'},
+  {label: 'Lucknow, India', latitude: 26.8467, longitude: 80.9462, source: 'preset'},
+  {label: 'Kolkata, India', latitude: 22.5726, longitude: 88.3639, source: 'preset'},
+  {label: 'Chennai, India', latitude: 13.0827, longitude: 80.2707, source: 'preset'},
+  {label: 'Ahmedabad, India', latitude: 23.0225, longitude: 72.5714, source: 'preset'},
+  {label: 'Pune, India', latitude: 18.5204, longitude: 73.8567, source: 'preset'},
+  {label: 'Jaipur, India', latitude: 26.9124, longitude: 75.7873, source: 'preset'},
+  {label: 'Surat, India', latitude: 21.1702, longitude: 72.8311, source: 'preset'},
+  {label: 'Kochi, India', latitude: 9.9312, longitude: 76.2673, source: 'preset'},
+  {label: 'Bhopal, India', latitude: 23.2599, longitude: 77.4126, source: 'preset'},
+  {label: 'Aligarh, India', latitude: 27.8974, longitude: 78.088, source: 'preset'},
+  {label: 'Srinagar, India', latitude: 34.0837, longitude: 74.7973, source: 'preset'},
+  {label: 'Makkah, Saudi Arabia', latitude: 21.4225, longitude: 39.8262, source: 'preset'},
+  {label: 'Madinah, Saudi Arabia', latitude: 24.4672, longitude: 39.6112, source: 'preset'},
+  {label: 'Dubai, UAE', latitude: 25.2048, longitude: 55.2708, source: 'preset'},
+  {label: 'Karachi, Pakistan', latitude: 24.8607, longitude: 67.0011, source: 'preset'},
+  {label: 'Dhaka, Bangladesh', latitude: 23.8103, longitude: 90.4125, source: 'preset'},
+  {label: 'Kuala Lumpur, Malaysia', latitude: 3.139, longitude: 101.6869, source: 'preset'},
+  {label: 'London, UK', latitude: 51.5072, longitude: -0.1276, source: 'preset'},
+  {label: 'New York, USA', latitude: 40.7128, longitude: -74.006, source: 'preset'},
+];
