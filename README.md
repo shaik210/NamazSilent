@@ -2,6 +2,10 @@
 
 An offline-first React Native Android app that automatically switches your phone to **Silent / Vibrate / Do Not Disturb** when each namaz (prayer) time begins, keeps it silent for your configured duration (default **16 minutes**, **45 minutes** for Friday Jumu'ah), and automatically restores sound afterward.
 
+## Download APK
+
+- **[Download NamazSilent-v1.0.0.apk (6.9 MB, arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)**
+
 ## Key MVP Features
 
 - **100% Offline Prayer Calculation** — Uses the `adhan` library on-device with no internet permission, accounts, or servers.
