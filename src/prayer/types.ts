@@ -49,6 +49,8 @@ export interface AppSettings {
   /** Optional manual minute tweaks to align calculated Azan with local mosque. */
   prayerAdjustments: Record<PrayerKey, number>;
   prayers: Record<PrayerKey, PrayerRule>;
+  /** Saved Quran & Hadith reflection IDs persisted offline. */
+  bookmarkedIds: string[];
 }
 
 export interface SilentWindow {
@@ -177,4 +179,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maghrib: {enabled: true, offsetMinutes: 0, durationMinutes: 16},
     isha: {enabled: true, offsetMinutes: 0, durationMinutes: 16},
   },
+  bookmarkedIds: [],
 };

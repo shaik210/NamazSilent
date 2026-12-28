@@ -58,3 +58,16 @@ export function formatSignedMinutes(value: number): string {
   }
   return value > 0 ? `+${value}m` : `${value}m`;
 }
+
+export function formatHijriDate(ms: number): string | null {
+  try {
+    const formatted = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date(ms));
+    return formatted && !formatted.includes('Invalid') ? formatted : null;
+  } catch {
+    return null;
+  }
+}

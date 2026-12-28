@@ -10,6 +10,12 @@ import {
 } from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {
+  getDailyHadithIndex,
+  getDailyQuranIndex,
+  HADITH_REFLECTIONS,
+  QURAN_REFLECTIONS,
+} from './src/content/reflections';
+import {
   getNativeStatus,
   loadSettings,
   openDndSettings,
@@ -32,11 +38,11 @@ import {
   PrayerKey,
 } from './src/prayer/types';
 import {HomeScreen} from './src/screens/HomeScreen';
-import {ScheduleScreen} from './src/screens/ScheduleScreen';
-import {SetupScreen} from './src/screens/SetupScreen';
+import {ReflectScreen} from './src/screens/ReflectScreen';
+import {SettingsScreen, SettingsSection} from './src/screens/SettingsScreen';
 import {Colors, Radius, Spacing} from './src/theme';
 
-type TabKey = 'home' | 'schedule' | 'setup';
+type TabKey = 'home' | 'reflect' | 'settings';
 
 const INITIAL_STATUS: NativeStatus = {
   ringerMode: 'normal',
@@ -62,15 +68,26 @@ const INITIAL_STATUS: NativeStatus = {
 
 function endOfTodayMs(nowMs: number): number {
   const d = new Date(nowMs);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0).getTime();
+  return new Date(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate() + 1,
+    0,
+    0,
+    0,
+  ).getTime();
 }
 
 function MainApp() {
   const [tab, setTab] = useState<TabKey>('home');
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection>('menu');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [status, setStatus] = useState<NativeStatus>(INITIAL_STATUS);
   const [hydrated, setHydrated] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [quranOffset, setQuranOffset] = useState(0);
+  const [hadithOffset, setHadithOffset] = useState(0);
   const pausedUntilRef = useRef(0);
 
   const refreshStatus = useCallback(async () => {
@@ -125,7 +142,7 @@ function MainApp() {
     };
   }, [refreshStatus]);
 
-  // Refresh status whenever app comes back to foreground (e.g. after granting DND)
+  // Refresh status whenever app returns to foreground (e.g. after granting DND)
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') {
@@ -153,11 +170,15 @@ function MainApp() {
   }, [refreshStatus, status.activeSession]);
 
   const updateSettings = useCallback(
-    (patch: Partial<AppSettings>) => {
+    (patch: Partial<AppSettings>, resyncSchedule: boolean = true) => {
       setSettings(prev => {
         const next = {...prev, ...patch};
         if (hydrated) {
-          syncAll(next);
+          if (resyncSchedule) {
+            syncAll(next);
+          } else {
+            saveSettings(next).catch(() => {});
+          }
         }
         return next;
       });
@@ -166,10 +187,7 @@ function MainApp() {
   );
 
   const updatePrayer = useCallback(
-    (
-      prayer: PrayerKey,
-      patch: Partial<AppSettings['prayers'][PrayerKey]>,
-    ) => {
+    (prayer: PrayerKey, patch: Partial<AppSettings['prayers'][PrayerKey]>) => {
       setSettings(prev => {
         const next: AppSettings = {
           ...prev,
@@ -226,6 +244,17 @@ function MainApp() {
     });
   }, [hydrated, syncAll]);
 
+  const toggleBookmark = useCallback(
+    (id: string) => {
+      const exists = settings.bookmarkedIds.includes(id);
+      const bookmarkedIds = exists
+        ? settings.bookmarkedIds.filter(item => item !== id)
+        : [id, ...settings.bookmarkedIds];
+      updateSettings({bookmarkedIds}, false);
+    },
+    [settings.bookmarkedIds, updateSettings],
+  );
+
   const ensureDndIfNeeded = useCallback(async (): Promise<boolean> => {
     if (!status.nativeAvailable || settings.audioMode === 'vibrate') {
       return true;
@@ -247,7 +276,11 @@ function MainApp() {
       ],
     );
     return false;
-  }, [settings.audioMode, status.nativeAvailable, status.permissions.dndAccess]);
+  }, [
+    settings.audioMode,
+    status.nativeAvailable,
+    status.permissions.dndAccess,
+  ]);
 
   const handleSilenceNow = useCallback(async () => {
     const ok = await ensureDndIfNeeded();
@@ -262,6 +295,7 @@ function MainApp() {
       'Quick Silent',
     );
     await refreshStatus();
+    setTab('home');
   }, [ensureDndIfNeeded, refreshStatus, settings]);
 
   const handleTestCycle = useCallback(async () => {
@@ -292,17 +326,26 @@ function MainApp() {
     await refreshStatus();
   }, [refreshStatus, status.pausedUntilMs]);
 
+  const handleOpenSettings = useCallback(
+    (section?: 'permissions' | 'prayers') => {
+      setSettingsSection(section ?? 'menu');
+      setTab('settings');
+    },
+    [],
+  );
+
+  const dayKey = new Date(nowMs).toDateString();
+
   const todayWindows = useMemo(
     () => calculateDayWindows(new Date(nowMs), settings),
-    // Recompute only when day or settings change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [new Date(nowMs).toDateString(), settings],
+    [dayKey, settings],
   );
 
   const upcomingPool = useMemo(
     () => generateScheduleWindows(settings, new Date(nowMs), 2),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [new Date(nowMs).toDateString(), settings],
+    [dayKey, settings],
   );
 
   const nextWindow = useMemo(
@@ -310,12 +353,21 @@ function MainApp() {
     [upcomingPool, nowMs],
   );
 
+  const dailyQuran =
+    QURAN_REFLECTIONS[
+      (getDailyQuranIndex(nowMs) + quranOffset) % QURAN_REFLECTIONS.length
+    ];
+  const dailyHadith =
+    HADITH_REFLECTIONS[
+      (getDailyHadithIndex(nowMs) + hadithOffset) % HADITH_REFLECTIONS.length
+    ];
+
   const tabs: Array<{key: TabKey; label: string; badge?: boolean}> = [
-    {key: 'home', label: 'Today'},
-    {key: 'schedule', label: 'Schedule'},
+    {key: 'home', label: 'Home'},
+    {key: 'reflect', label: 'Reflect'},
     {
-      key: 'setup',
-      label: 'Setup',
+      key: 'settings',
+      label: 'Settings',
       badge:
         status.nativeAvailable &&
         (!status.permissions.dndAccess || !status.permissions.exactAlarm),
@@ -333,30 +385,38 @@ function MainApp() {
             status={status}
             todayWindows={todayWindows}
             nextWindow={nextWindow}
-            onTogglePrayer={(prayer, enabled) => updatePrayer(prayer, {enabled})}
-            onToggleMaster={autoEnabled => updateSettings({autoEnabled})}
-            onSilenceNow={handleSilenceNow}
-            onTestCycle={handleTestCycle}
-            onTogglePauseToday={handleTogglePauseToday}
+            dailyQuran={dailyQuran}
+            dailyHadith={dailyHadith}
+            onNextQuran={() => setQuranOffset(prev => prev + 1)}
+            onNextHadith={() => setHadithOffset(prev => prev + 1)}
+            onToggleBookmark={toggleBookmark}
             onRestoreNow={handleRestoreNow}
-            onOpenSchedule={() => setTab('schedule')}
-            onOpenSetup={() => setTab('setup')}
+            onResume={handleTogglePauseToday}
+            onEnableAuto={() => updateSettings({autoEnabled: true})}
+            onOpenSettings={handleOpenSettings}
+            onOpenReflect={() => setTab('reflect')}
           />
-        ) : tab === 'schedule' ? (
-          <ScheduleScreen
-            settings={settings}
-            onUpdate={updateSettings}
-            onUpdatePrayer={updatePrayer}
-            onApplyDefaultToAll={applyDefaultToAll}
+        ) : tab === 'reflect' ? (
+          <ReflectScreen
+            bookmarkedIds={settings.bookmarkedIds}
+            onToggleBookmark={toggleBookmark}
           />
         ) : (
-          <SetupScreen
+          <SettingsScreen
+            nowMs={nowMs}
             settings={settings}
             status={status}
-            onUpdate={updateSettings}
+            activeSection={settingsSection}
+            onChangeSection={setSettingsSection}
+            onUpdate={patch => updateSettings(patch)}
+            onUpdatePrayer={updatePrayer}
             onUpdateAdjustment={updateAdjustment}
+            onApplyDefaultToAll={applyDefaultToAll}
             onRefreshStatus={refreshStatus}
+            onSilenceNow={handleSilenceNow}
+            onTogglePauseToday={handleTogglePauseToday}
             onTestCycle={handleTestCycle}
+            onRestoreNow={handleRestoreNow}
           />
         )}
       </View>
@@ -369,7 +429,12 @@ function MainApp() {
               key={item.key}
               accessibilityRole="tab"
               accessibilityState={{selected: active}}
-              onPress={() => setTab(item.key)}
+              onPress={() => {
+                if (item.key === 'settings' && tab === 'settings') {
+                  setSettingsSection('menu');
+                }
+                setTab(item.key);
+              }}
               style={[styles.tabItem, active && styles.tabItemActive]}>
               <View style={styles.tabLabelWrap}>
                 <Text

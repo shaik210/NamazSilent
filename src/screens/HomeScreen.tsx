@@ -1,14 +1,10 @@
 import React from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
-import {PrayerRow} from '../components/PrayerRow';
+import {ReflectionCard} from '../components/ReflectionCard';
 import {StatusHero} from '../components/StatusHero';
-import {formatDateHeader} from '../prayer/format';
-import {
-  AppSettings,
-  NativeStatus,
-  PrayerKey,
-  SilentWindow,
-} from '../prayer/types';
+import {ReflectionItem} from '../content/reflections';
+import {formatClock, formatDateHeader, formatHijriDate} from '../prayer/format';
+import {AppSettings, NativeStatus, SilentWindow} from '../prayer/types';
 import {Colors, Radius, Spacing} from '../theme';
 
 interface HomeScreenProps {
@@ -17,14 +13,16 @@ interface HomeScreenProps {
   status: NativeStatus;
   todayWindows: SilentWindow[];
   nextWindow: SilentWindow | null;
-  onTogglePrayer: (prayer: PrayerKey, enabled: boolean) => void;
-  onToggleMaster: (enabled: boolean) => void;
-  onSilenceNow: () => void;
-  onTestCycle: () => void;
-  onTogglePauseToday: () => void;
+  dailyQuran: ReflectionItem;
+  dailyHadith: ReflectionItem;
+  onNextQuran: () => void;
+  onNextHadith: () => void;
+  onToggleBookmark: (id: string) => void;
   onRestoreNow: () => void;
-  onOpenSchedule: () => void;
-  onOpenSetup: () => void;
+  onResume: () => void;
+  onEnableAuto: () => void;
+  onOpenSettings: (section?: 'permissions' | 'prayers') => void;
+  onOpenReflect: () => void;
 }
 
 export function HomeScreen({
@@ -33,18 +31,18 @@ export function HomeScreen({
   status,
   todayWindows,
   nextWindow,
-  onTogglePrayer,
-  onToggleMaster,
-  onSilenceNow,
-  onTestCycle,
-  onTogglePauseToday,
+  dailyQuran,
+  dailyHadith,
+  onNextQuran,
+  onNextHadith,
+  onToggleBookmark,
   onRestoreNow,
-  onOpenSchedule,
-  onOpenSetup,
+  onResume,
+  onEnableAuto,
+  onOpenSettings,
+  onOpenReflect,
 }: HomeScreenProps) {
-  const isPaused = status.pausedUntilMs > nowMs;
-  const isSessionActive =
-    status.activeSession != null && status.activeSession.endMs > nowMs;
+  const hijriDate = formatHijriDate(nowMs);
   const missingCriticalPermission =
     status.nativeAvailable &&
     (!status.permissions.dndAccess || !status.permissions.exactAlarm);
@@ -54,135 +52,148 @@ export function HomeScreen({
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerText}>
           <Text style={styles.brand}>NamazSilent</Text>
-          <Text style={styles.date}>{formatDateHeader(nowMs)}</Text>
+          <Text style={styles.date}>
+            {formatDateHeader(nowMs)}
+            {hijriDate ? `  ·  ${hijriDate}` : ''}
+          </Text>
         </View>
         <Pressable
-          onPress={onOpenSetup}
-          style={({pressed}) => [styles.cityPill, pressed && styles.pressed]}>
-          <Text style={styles.cityPillText} numberOfLines={1}>
-            {settings.location.label.split(',')[0]}
+          accessibilityRole="button"
+          accessibilityLabel="Open Settings"
+          onPress={() =>
+            onOpenSettings(missingCriticalPermission ? 'permissions' : undefined)
+          }
+          style={({pressed}) => [
+            styles.settingsPill,
+            missingCriticalPermission && styles.settingsPillWarn,
+            pressed && styles.pressed,
+          ]}>
+          <Text
+            style={[
+              styles.settingsPillText,
+              missingCriticalPermission && styles.settingsPillTextWarn,
+            ]}>
+            {missingCriticalPermission ? 'Setup needed' : 'Settings'}
           </Text>
         </Pressable>
       </View>
-
-      {missingCriticalPermission ? (
-        <Pressable
-          onPress={onOpenSetup}
-          style={({pressed}) => [
-            styles.warningBanner,
-            pressed && styles.pressed,
-          ]}>
-          <View style={styles.warningTextCol}>
-            <Text style={styles.warningTitle}>Action needed for auto-silent</Text>
-            <Text style={styles.warningSub}>
-              {!status.permissions.dndAccess
-                ? 'Grant Do Not Disturb access so Android allows Silent mode.'
-                : 'Allow Exact Alarms so silence starts on the exact minute.'}
-            </Text>
-          </View>
-          <Text style={styles.warningCta}>Fix ›</Text>
-        </Pressable>
-      ) : null}
 
       <StatusHero
         nowMs={nowMs}
         use24Hour={settings.use24Hour}
         autoEnabled={settings.autoEnabled}
-        ringerMode={status.ringerMode}
         activeSession={status.activeSession}
         pausedUntilMs={status.pausedUntilMs}
         nextWindow={nextWindow}
         audioMode={settings.audioMode}
-        scheduledCount={status.scheduledWindowCount}
         onRestoreNow={onRestoreNow}
-        onResume={onTogglePauseToday}
-        onEnableAuto={() => onToggleMaster(true)}
+        onResume={onResume}
+        onEnableAuto={onEnableAuto}
       />
 
-      <View style={styles.quickRow}>
-        <Pressable
-          onPress={onSilenceNow}
-          disabled={isSessionActive}
-          style={({pressed}) => [
-            styles.quickBtn,
-            isSessionActive && styles.quickDisabled,
-            pressed && styles.pressed,
-          ]}>
-          <Text style={styles.quickBtnTitle}>
-            Silence {settings.defaultDurationMinutes}m
-          </Text>
-          <Text style={styles.quickBtnSub}>Start now</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onTogglePauseToday}
-          style={({pressed}) => [
-            styles.quickBtn,
-            isPaused && styles.quickBtnActive,
-            pressed && styles.pressed,
-          ]}>
-          <Text
-            style={[
-              styles.quickBtnTitle,
-              isPaused && styles.quickBtnTitleActive,
-            ]}>
-            {isPaused ? 'Resume' : 'Pause Today'}
-          </Text>
-          <Text
-            style={[styles.quickBtnSub, isPaused && styles.quickBtnSubActive]}>
-            {isPaused ? 'Re-arm alarms' : 'Skip until midnight'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onTestCycle}
-          disabled={isSessionActive}
-          style={({pressed}) => [
-            styles.quickBtn,
-            isSessionActive && styles.quickDisabled,
-            pressed && styles.pressed,
-          ]}>
-          <Text style={styles.quickBtnTitle}>Test 15s</Text>
-          <Text style={styles.quickBtnSub}>Try auto-restore</Text>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Daily Quran &amp; Hadith</Text>
+        <Pressable onPress={onOpenReflect} hitSlop={8}>
+          <Text style={styles.sectionLink}>Explore all ›</Text>
         </Pressable>
       </View>
+
+      <ReflectionCard
+        item={dailyQuran}
+        badgeLabel="QURAN · TODAY"
+        isBookmarked={settings.bookmarkedIds.includes(dailyQuran.id)}
+        onToggleBookmark={onToggleBookmark}
+        onNext={onNextQuran}
+      />
+
+      <ReflectionCard
+        item={dailyHadith}
+        badgeLabel="HADITH · TODAY"
+        isBookmarked={settings.bookmarkedIds.includes(dailyHadith.id)}
+        onToggleBookmark={onToggleBookmark}
+        onNext={onNextHadith}
+      />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Today&apos;s Prayers</Text>
-        <Pressable onPress={onOpenSchedule} hitSlop={8}>
-          <Text style={styles.sectionAction}>Edit times ›</Text>
+        <Pressable onPress={() => onOpenSettings('prayers')} hitSlop={8}>
+          <Text style={styles.sectionLink}>Configure ›</Text>
         </Pressable>
       </View>
 
-      <View style={styles.list}>
-        {todayWindows.map(win => {
+      <View style={styles.timetableCard}>
+        {todayWindows.map((win, idx) => {
           const isActive =
             status.activeSession?.prayer === win.prayer &&
             status.activeSession.endMs > nowMs;
           const isNext = nextWindow?.id === win.id;
           const isPast = win.endMs <= nowMs;
+          const isOff = !settings.autoEnabled || !win.enabled;
+
           return (
-            <PrayerRow
+            <View
               key={win.id}
-              window={win}
-              use24Hour={settings.use24Hour}
-              isActive={isActive}
-              isNext={isNext}
-              isPast={isPast}
-              masterEnabled={settings.autoEnabled}
-              onToggle={enabled => onTogglePrayer(win.prayer, enabled)}
-              onPressRow={onOpenSchedule}
-            />
+              style={[
+                styles.prayerRow,
+                idx > 0 && styles.rowDivider,
+                isActive && styles.rowActive,
+                isNext && !isActive && styles.rowNext,
+                (isPast || isOff) && !isActive && styles.rowDimmed,
+              ]}>
+              <View style={styles.prayerLeft}>
+                <View
+                  style={[
+                    styles.indicatorDot,
+                    isActive
+                      ? styles.dotActive
+                      : isNext
+                      ? styles.dotNext
+                      : isOff
+                      ? styles.dotOff
+                      : styles.dotIdle,
+                  ]}
+                />
+                <View>
+                  <View style={styles.nameLine}>
+                    <Text style={styles.prayerName}>{win.label}</Text>
+                    {win.isJumuah ? (
+                      <Text style={styles.jumuahTag}>Fri</Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.azanSub}>
+                    Azan {formatClock(win.azanMs, settings.use24Hour)}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.prayerRight}>
+                <Text
+                  style={[
+                    styles.windowClock,
+                    isNext && styles.windowClockNext,
+                    isActive && styles.windowClockActive,
+                  ]}>
+                  {formatClock(win.startMs, settings.use24Hour)} –{' '}
+                  {formatClock(win.endMs, settings.use24Hour)}
+                </Text>
+                <Text style={styles.stateLabel}>
+                  {isActive
+                    ? 'Silent now'
+                    : isNext
+                    ? 'Up next'
+                    : isOff
+                    ? 'Off'
+                    : isPast
+                    ? 'Done'
+                    : 'Scheduled'}
+                </Text>
+              </View>
+            </View>
           );
         })}
       </View>
-
-      <Text style={styles.footerNote}>
-        {settings.method === 'karachi' ? 'Karachi (UIS)' : settings.method} ·{' '}
-        {settings.madhab === 'hanafi' ? 'Hanafi' : 'Shafi'} · 100% offline
-      </Text>
     </ScrollView>
   );
 }
@@ -197,7 +208,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 2,
+    gap: Spacing.md,
+  },
+  headerText: {
+    flex: 1,
   },
   brand: {
     fontSize: 22,
@@ -206,89 +220,29 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   date: {
-    fontSize: 13,
+    fontSize: 12,
     color: Colors.textMuted,
-    marginTop: 1,
+    marginTop: 2,
   },
-  cityPill: {
+  settingsPill: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.borderStrong,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 7,
     borderRadius: Radius.pill,
-    maxWidth: 150,
   },
-  cityPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.primary,
-  },
-  warningBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  settingsPillWarn: {
     backgroundColor: Colors.accentLight,
-    borderWidth: 1,
-    borderColor: 'rgba(201,150,59,0.5)',
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-    gap: Spacing.md,
+    borderColor: 'rgba(201, 150, 59, 0.55)',
   },
-  warningTextCol: {
-    flex: 1,
-  },
-  warningTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#6E4B0A',
-  },
-  warningSub: {
-    fontSize: 12,
-    color: '#845D18',
-    marginTop: 2,
-  },
-  warningCta: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#6E4B0A',
-  },
-  quickRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  quickBtn: {
-    flex: 1,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
-  },
-  quickBtnActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  quickDisabled: {
-    opacity: 0.45,
-  },
-  quickBtnTitle: {
+  settingsPillText: {
     fontSize: 12,
     fontWeight: '700',
     color: Colors.text,
   },
-  quickBtnTitleActive: {
-    color: Colors.textOnDark,
-  },
-  quickBtnSub: {
-    fontSize: 10,
-    color: Colors.textMuted,
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  quickBtnSubActive: {
-    color: Colors.textOnDarkMuted,
+  settingsPillTextWarn: {
+    color: '#7A540E',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -301,21 +255,106 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.text,
   },
-  sectionAction: {
+  sectionLink: {
     fontSize: 13,
     fontWeight: '600',
     color: Colors.primary,
   },
-  list: {
-    gap: Spacing.sm,
+  timetableCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: 'hidden',
   },
-  footerNote: {
-    textAlign: 'center',
+  prayerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    gap: Spacing.md,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  rowNext: {
+    backgroundColor: Colors.primaryLight,
+  },
+  rowActive: {
+    backgroundColor: Colors.accentLight,
+  },
+  rowDimmed: {
+    opacity: 0.58,
+  },
+  prayerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  indicatorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  dotActive: {
+    backgroundColor: Colors.silentAccent,
+  },
+  dotNext: {
+    backgroundColor: Colors.primary,
+  },
+  dotOff: {
+    backgroundColor: Colors.borderStrong,
+  },
+  dotIdle: {
+    backgroundColor: '#98B2A7',
+  },
+  nameLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  prayerName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  jumuahTag: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#8C6214',
+    backgroundColor: Colors.accentLight,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: Radius.pill,
+  },
+  azanSub: {
     fontSize: 12,
-    color: Colors.textSubtle,
-    marginTop: Spacing.sm,
+    color: Colors.textMuted,
+    marginTop: 1,
+  },
+  prayerRight: {
+    alignItems: 'flex-end',
+  },
+  windowClock: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  windowClockNext: {
+    color: Colors.primary,
+  },
+  windowClockActive: {
+    color: '#7A540E',
+  },
+  stateLabel: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 1,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.78,
   },
 });

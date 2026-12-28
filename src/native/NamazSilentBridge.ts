@@ -107,6 +107,9 @@ export async function loadSettings(): Promise<AppSettings> {
         },
         isha: {...DEFAULT_SETTINGS.prayers.isha, ...(parsed.prayers?.isha ?? {})},
       },
+      bookmarkedIds: Array.isArray(parsed.bookmarkedIds)
+        ? parsed.bookmarkedIds
+        : [],
     };
   } catch {
     return DEFAULT_SETTINGS;

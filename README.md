@@ -4,55 +4,27 @@ An offline-first React Native Android app that automatically switches your phone
 
 ## Download APK
 
-- **[Download NamazSilent-v1.0.0.apk (6.9 MB, arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)**
+- **[Download NamazSilent-v1.1.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk)** — Latest (Redesigned Home, Daily Quran & Hadith, Reflect Library, Drill-down Settings)
+- Previous: [NamazSilent-v1.0.0.apk](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
 
-## Key MVP Features
+## Key Features
 
-- **100% Offline Prayer Calculation** — Uses the `adhan` library on-device with no internet permission, accounts, or servers.
-- **30-Day Native Android Scheduling** — Precomputes 30 days of silent windows and schedules them via native Kotlin `AlarmManager.setExactAndAllowWhileIdle()`, so it works even when the app is closed, killed, or after phone restarts (`BOOT_COMPLETED`).
-- **Audio & Restore Modes** — Choose `Silent`, `Vibrate`, or `DND`; optionally mute media volume during prayer; choose `Always Sound On` or `Restore Previous`.
-- **Friday Jumu'ah Override** — Separate offset and duration for Friday prayers (defaults: `+15m` after Dhuhr Azan, `45m` silent).
-- **Per-Prayer Fine-Tuning** — Toggle individual prayers, set Jama'at start offsets (`-10m` to `+45m`), and customize silent length (`5m` to `90m`).
-- **Location Options** — On-device GPS detection, searchable offline city presets (India & global), or manual coordinates.
-- **Calculation Settings** — Defaults to `Karachi (UIS)` + `Hanafi` (easily switchable to MWL, Umm al-Qura, ISNA, Dubai, Singapore, Egyptian, Qatar, Kuwait, or Shafi).
-- **Built-in Test Cycle** — Run a 15-second live Silent → Auto-Restore test from the Today or Setup tab.
-- **Permissions Health Check** — Guided setup for DND Access, Exact Alarms (Android 12+), Notifications (Android 13+), and Unrestricted Battery (for Xiaomi, Samsung, Oppo, Vivo, Realme, OnePlus).
-
-## Project Structure
-
-```
-src/
-  prayer/
-    types.ts           # Types, method metadata, defaults
-    cities.ts          # Offline city presets
-    calculator.ts      # adhan calculator & 30-day window generator
-    format.ts          # Time, countdown, date formatting helpers
-  native/
-    NamazSilentBridge.ts
-  components/
-    StatusHero.tsx     # Live Silent / Next Prayer countdown card
-    PrayerRow.tsx      # Daily prayer row with silent window & toggle
-    StepperRow.tsx
-    ToggleSwitch.tsx
-  screens/
-    HomeScreen.tsx     # Today tab
-    ScheduleScreen.tsx # Schedule & Audio tab
-    SetupScreen.tsx    # Permissions, Location & Method tab
-android/app/src/main/java/com/namazsilent/silent/
-  NamazScheduleStore.kt
-  AudioModeHelper.kt
-  NamazAlarmScheduler.kt
-  NamazAlarmReceiver.kt
-  NamazBootReceiver.kt
-  NamazSilentModule.kt
-  NamazSilentPackage.kt
-```
+- **Calm Home Screen** — Clean next-prayer countdown (plus live silent countdown when active), Hijri + Gregorian date, **Daily Quran Ayah** & **Daily Hadith** reflection cards (with `Save`, `Share`, `Another`), and a clutter-free read-only daily prayer timetable.
+- **Reflect Tab** — Browse 28 curated offline Quran verses and authentic Hadiths filtered by type (`All` / `Quran` / `Hadith` / `Saved`) and topic (`Prayer` / `Peace` / `Gratitude` / `Character`). Features Surah Al-Jumu'ah automatically on Fridays.
+- **Organized Settings Hub** — All configuration moved out of Home into clean drill-down sections:
+  - *Quick Controls*: Master auto-silent toggle, `Silence Now`, `Pause Today`, `Test 15s`.
+  - *Prayer Rules & Jumu'ah*: Per-prayer enable, Jama'at offset (`-10m` to `+45m`), silent duration (`5m` to `90m`), Friday Jumu'ah override.
+  - *Audio & Restore*: `Silent` / `Vibrate` / `DND`, `Always Sound On` vs. `Restore Previous`, media mute, quiet notifications, 24-hour clock.
+  - *Location & Calculation*: On-device GPS, searchable offline cities, manual coordinates, calculation method (`Karachi` default), `Hanafi` / `Shafi`, ± Azan clock fine-tuning.
+  - *Permissions & Reliability*: Live Android health check for DND Access, Exact Alarms, Notifications, and Unrestricted Battery.
+- **100% Offline & Private** — Uses `adhan` and native Kotlin `AlarmManager.setExactAndAllowWhileIdle()` with 30-day precomputed schedules, reboot recovery (`BOOT_COMPLETED`), and **zero `INTERNET` permission**.
 
 ## Development & Tests
 
 ```bash
 npm install
 npx tsc --noEmit
+npm run lint
 npm test -- --watchAll=false
 ```
 
@@ -65,39 +37,14 @@ cd android
 ./gradlew assembleRelease
 ```
 
-The installable APK is generated at:
-
-```
-android/app/build/outputs/apk/release/app-release.apk
-```
-
-### Creating Your Own Release Keystore (Keep Backed Up!)
-
-To ensure future APK updates install cleanly over older versions:
-
-```bash
-keytool -genkeypair -v -storetype PKCS12 \
-  -keystore android/app/namazsilent-release.keystore \
-  -alias namazsilent \
-  -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Then create `android/keystore.properties`:
-
-```properties
-storeFile=namazsilent-release.keystore
-storePassword=YOUR_STORE_PASSWORD
-keyAlias=namazsilent
-keyPassword=YOUR_KEY_PASSWORD
-```
+Output: `android/app/build/outputs/apk/release/app-release.apk`
 
 ## Installing on Android
 
-1. Transfer or download `app-release.apk` onto your Android phone.
-2. Tap the APK to install (allow *"Install unknown apps"* if prompted once).
-3. Open **NamazSilent → Setup** and grant:
+1. Tap the download link above on your Android phone and open the `.apk` (allow *"Install unknown apps"* once if prompted).
+2. Open **NamazSilent → Settings → Permissions & Reliability** and grant:
    - **Do Not Disturb / Silent Access** (required)
    - **Exact Alarms** (required on Android 12+)
-   - **Notifications** (recommended for the quick *"Restore Sound Now"* button)
-   - **Unrestricted Battery** (recommended on Xiaomi/MIUI, Samsung, OnePlus, Oppo, Vivo, Realme)
-4. Tap **Run 15-Second Silent → Restore Test** to confirm your phone switches to silent and restores sound automatically.
+   - **Notifications** (recommended for the *"Restore Sound Now"* button)
+   - **Unrestricted Battery** (recommended on Xiaomi, Samsung, OnePlus, Oppo, Vivo, Realme)
+3. Tap **Run 15-Second Silent → Restore Test** to verify your phone switches to silent and restores sound automatically.
