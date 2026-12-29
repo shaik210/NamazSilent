@@ -4,6 +4,7 @@ import {Icon} from '../components/Icon';
 import {ReflectionCard} from '../components/ReflectionCard';
 import {StatusHero} from '../components/StatusHero';
 import {ReflectionItem} from '../content/reflections';
+import surahIndexJson from '../content/surahIndex.json';
 import {formatClock, formatDateHeader} from '../prayer/format';
 import {
   formatHijriShort,
@@ -28,7 +29,7 @@ interface HomeScreenProps {
   onResume: () => void;
   onEnableAuto: () => void;
   onOpenSettings: (section?: 'permissions' | 'prayers' | 'ramadan') => void;
-  onOpenReflect: () => void;
+  onOpenReflect: (mode?: 'quran' | 'daily' | 'hadith' | 'saved') => void;
   onOpenRamadan: () => void;
 }
 
@@ -68,6 +69,7 @@ export function HomeScreen({
 
   const fajr = todayWindows.find(w => w.prayer === 'fajr');
   const maghrib = todayWindows.find(w => w.prayer === 'maghrib');
+  const lastSurah = surahIndexJson[settings.lastReadSurah - 1] ?? surahIndexJson[0];
 
   const missingCriticalPermission =
     status.nativeAvailable &&
@@ -137,17 +139,21 @@ export function HomeScreen({
         </Pressable>
       ) : null}
 
+      {/* Hero contains live countdown + all 5 prayer start/end timings */}
       <StatusHero
         nowMs={nowMs}
         use24Hour={settings.use24Hour}
         autoEnabled={settings.autoEnabled}
+        madhab={settings.madhab}
         activeSession={status.activeSession}
         pausedUntilMs={status.pausedUntilMs}
+        todayWindows={todayWindows}
         nextWindow={nextWindow}
         audioMode={settings.audioMode}
         onRestoreNow={onRestoreNow}
         onResume={onResume}
         onEnableAuto={onEnableAuto}
+        onOpenPrayerSettings={() => onOpenSettings('prayers')}
       />
 
       {ramadanStatus.isRamadan && fajr && maghrib ? (
@@ -162,23 +168,41 @@ export function HomeScreen({
               SEHRI ENDS · DAY {ramadanStatus.ramadanDay}
             </Text>
             <Text style={styles.sehriTime}>
-              {formatClock(fajr.azanMs, settings.use24Hour)}
+              {formatClock(fajr.prayerStartMs, settings.use24Hour)}
             </Text>
           </View>
           <View style={styles.sehriDivider} />
           <View style={styles.sehriCol}>
             <Text style={styles.sehriLabel}>IFTAR (MAGHRIB)</Text>
             <Text style={styles.sehriTime}>
-              {formatClock(maghrib.azanMs, settings.use24Hour)}
+              {formatClock(maghrib.prayerStartMs, settings.use24Hour)}
             </Text>
           </View>
         </Pressable>
       ) : null}
 
+      <Pressable
+        onPress={() => onOpenReflect('quran')}
+        style={({pressed}) => [styles.quranShortcut, pressed && styles.pressed]}>
+        <View style={styles.quranShortcutIcon}>
+          <Icon name="book_filled" size={20} color="#8C6214" />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.quranShortcutLabel}>OFFLINE QURAN · 114 SURAHS</Text>
+          <Text style={styles.quranShortcutTitle}>
+            Continue: {lastSurah.en} ({lastSurah.n})
+          </Text>
+          <Text style={styles.quranShortcutSub}>
+            Arabic Uthmani &amp; English · {lastSurah.cnt} ayahs
+          </Text>
+        </View>
+        <Text style={styles.quranShortcutArabic}>{lastSurah.ar.replace('سُورَةُ ', '')}</Text>
+      </Pressable>
+
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Daily Quran &amp; Hadith</Text>
         <Pressable
-          onPress={onOpenReflect}
+          onPress={() => onOpenReflect('daily')}
           hitSlop={8}
           style={styles.sectionLinkBtn}>
           <Text style={styles.sectionLink}>Explore all</Text>
@@ -201,91 +225,6 @@ export function HomeScreen({
         onToggleBookmark={onToggleBookmark}
         onNext={onNextHadith}
       />
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Today&apos;s Prayers</Text>
-        <Pressable
-          onPress={() => onOpenSettings('prayers')}
-          hitSlop={8}
-          style={styles.sectionLinkBtn}>
-          <Text style={styles.sectionLink}>Configure</Text>
-          <Icon name="chevron_right" size={14} color={Colors.primary} />
-        </Pressable>
-      </View>
-
-      <View style={styles.timetableCard}>
-        {todayWindows.map((win, idx) => {
-          const isActive =
-            status.activeSession?.prayer === win.prayer &&
-            status.activeSession.endMs > nowMs;
-          const isNext = nextWindow?.id === win.id;
-          const isPast = win.endMs <= nowMs;
-          const isOff = !settings.autoEnabled || !win.enabled;
-
-          return (
-            <View
-              key={win.id}
-              style={[
-                styles.prayerRow,
-                idx > 0 && styles.rowDivider,
-                isActive && styles.rowActive,
-                isNext && !isActive && styles.rowNext,
-                (isPast || isOff) && !isActive && styles.rowDimmed,
-              ]}>
-              <View style={styles.prayerLeft}>
-                <View
-                  style={[
-                    styles.indicatorDot,
-                    isActive
-                      ? styles.dotActive
-                      : isNext
-                      ? styles.dotNext
-                      : isOff
-                      ? styles.dotOff
-                      : styles.dotIdle,
-                  ]}
-                />
-                <View>
-                  <View style={styles.nameLine}>
-                    <Text style={styles.prayerName}>{win.label}</Text>
-                    {win.isJumuah ? (
-                      <Text style={styles.jumuahTag}>Fri</Text>
-                    ) : win.isTaraweeh ? (
-                      <Text style={styles.jumuahTag}>Ramadan</Text>
-                    ) : null}
-                  </View>
-                  <Text style={styles.azanSub}>
-                    Azan {formatClock(win.azanMs, settings.use24Hour)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.prayerRight}>
-                <Text
-                  style={[
-                    styles.windowClock,
-                    isNext && styles.windowClockNext,
-                    isActive && styles.windowClockActive,
-                  ]}>
-                  {formatClock(win.startMs, settings.use24Hour)} –{' '}
-                  {formatClock(win.endMs, settings.use24Hour)}
-                </Text>
-                <Text style={styles.stateLabel}>
-                  {isActive
-                    ? 'Silent now'
-                    : isNext
-                    ? 'Up next'
-                    : isOff
-                    ? 'Off'
-                    : isPast
-                    ? 'Done'
-                    : 'Scheduled'}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
     </ScrollView>
   );
 }
@@ -423,6 +362,51 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontVariant: ['tabular-nums'],
   },
+  quranShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(201, 150, 59, 0.35)',
+    gap: Spacing.md,
+    elevation: 2,
+    shadowColor: '#13221D',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: {width: 0, height: 2},
+  },
+  quranShortcutIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: Colors.accentLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quranShortcutLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#8C6214',
+    letterSpacing: 0.5,
+  },
+  quranShortcutTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.text,
+    marginTop: 1,
+  },
+  quranShortcutSub: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 1,
+  },
+  quranShortcutArabic: {
+    fontSize: 19,
+    color: Colors.primary,
+    fontWeight: '600',
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -443,105 +427,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: Colors.primary,
-  },
-  timetableCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: 'hidden',
-    elevation: 2,
-    shadowColor: '#13221D',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: {width: 0, height: 2},
-  },
-  prayerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    gap: Spacing.md,
-  },
-  rowDivider: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  rowNext: {
-    backgroundColor: Colors.primaryLight,
-  },
-  rowActive: {
-    backgroundColor: Colors.accentLight,
-  },
-  rowDimmed: {
-    opacity: 0.62,
-  },
-  prayerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  indicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  dotActive: {
-    backgroundColor: Colors.silentAccent,
-  },
-  dotNext: {
-    backgroundColor: Colors.primary,
-  },
-  dotOff: {
-    backgroundColor: Colors.borderStrong,
-  },
-  dotIdle: {
-    backgroundColor: '#98B2A7',
-  },
-  nameLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  prayerName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  jumuahTag: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#8C6214',
-    backgroundColor: Colors.accentLight,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: Radius.pill,
-  },
-  azanSub: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    marginTop: 1,
-  },
-  prayerRight: {
-    alignItems: 'flex-end',
-  },
-  windowClock: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  windowClockNext: {
-    color: Colors.primary,
-  },
-  windowClockActive: {
-    color: '#7A540E',
-  },
-  stateLabel: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 1,
   },
   pressed: {
     opacity: 0.78,

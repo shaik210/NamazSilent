@@ -1,0 +1,914 @@
+[
+  {
+    "n": 1,
+    "ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "en": "Al-Faatiha",
+    "tr": "The Opening",
+    "rev": "Meccan",
+    "cnt": 7
+  },
+  {
+    "n": 2,
+    "ar": "سُورَةُ البَقَرَةِ",
+    "en": "Al-Baqara",
+    "tr": "The Cow",
+    "rev": "Medinan",
+    "cnt": 286
+  },
+  {
+    "n": 3,
+    "ar": "سُورَةُ آلِ عِمۡرَانَ",
+    "en": "Aal-i-Imraan",
+    "tr": "The Family of Imraan",
+    "rev": "Medinan",
+    "cnt": 200
+  },
+  {
+    "n": 4,
+    "ar": "سُورَةُ النِّسَاءِ",
+    "en": "An-Nisaa",
+    "tr": "The Women",
+    "rev": "Medinan",
+    "cnt": 176
+  },
+  {
+    "n": 5,
+    "ar": "سُورَةُ المَائـِدَةِ",
+    "en": "Al-Maaida",
+    "tr": "The Table",
+    "rev": "Medinan",
+    "cnt": 120
+  },
+  {
+    "n": 6,
+    "ar": "سُورَةُ الأَنۡعَامِ",
+    "en": "Al-An'aam",
+    "tr": "The Cattle",
+    "rev": "Meccan",
+    "cnt": 165
+  },
+  {
+    "n": 7,
+    "ar": "سُورَةُ الأَعۡرَافِ",
+    "en": "Al-A'raaf",
+    "tr": "The Heights",
+    "rev": "Meccan",
+    "cnt": 206
+  },
+  {
+    "n": 8,
+    "ar": "سُورَةُ الأَنفَالِ",
+    "en": "Al-Anfaal",
+    "tr": "The Spoils of War",
+    "rev": "Medinan",
+    "cnt": 75
+  },
+  {
+    "n": 9,
+    "ar": "سُورَةُ التَّوۡبَةِ",
+    "en": "At-Tawba",
+    "tr": "The Repentance",
+    "rev": "Medinan",
+    "cnt": 129
+  },
+  {
+    "n": 10,
+    "ar": "سُورَةُ يُونُسَ",
+    "en": "Yunus",
+    "tr": "Jonas",
+    "rev": "Meccan",
+    "cnt": 109
+  },
+  {
+    "n": 11,
+    "ar": "سُورَةُ هُودٍ",
+    "en": "Hud",
+    "tr": "Hud",
+    "rev": "Meccan",
+    "cnt": 123
+  },
+  {
+    "n": 12,
+    "ar": "سُورَةُ يُوسُفَ",
+    "en": "Yusuf",
+    "tr": "Joseph",
+    "rev": "Meccan",
+    "cnt": 111
+  },
+  {
+    "n": 13,
+    "ar": "سُورَةُ الرَّعۡدِ",
+    "en": "Ar-Ra'd",
+    "tr": "The Thunder",
+    "rev": "Medinan",
+    "cnt": 43
+  },
+  {
+    "n": 14,
+    "ar": "سُورَةُ إِبۡرَاهِيمَ",
+    "en": "Ibrahim",
+    "tr": "Abraham",
+    "rev": "Meccan",
+    "cnt": 52
+  },
+  {
+    "n": 15,
+    "ar": "سُورَةُ الحِجۡرِ",
+    "en": "Al-Hijr",
+    "tr": "The Rock",
+    "rev": "Meccan",
+    "cnt": 99
+  },
+  {
+    "n": 16,
+    "ar": "سُورَةُ النَّحۡلِ",
+    "en": "An-Nahl",
+    "tr": "The Bee",
+    "rev": "Meccan",
+    "cnt": 128
+  },
+  {
+    "n": 17,
+    "ar": "سُورَةُ الإِسۡرَاءِ",
+    "en": "Al-Israa",
+    "tr": "The Night Journey",
+    "rev": "Meccan",
+    "cnt": 111
+  },
+  {
+    "n": 18,
+    "ar": "سُورَةُ الكَهۡفِ",
+    "en": "Al-Kahf",
+    "tr": "The Cave",
+    "rev": "Meccan",
+    "cnt": 110
+  },
+  {
+    "n": 19,
+    "ar": "سُورَةُ مَرۡيَمَ",
+    "en": "Maryam",
+    "tr": "Mary",
+    "rev": "Meccan",
+    "cnt": 98
+  },
+  {
+    "n": 20,
+    "ar": "سُورَةُ طه",
+    "en": "Taa-Haa",
+    "tr": "Taa-Haa",
+    "rev": "Meccan",
+    "cnt": 135
+  },
+  {
+    "n": 21,
+    "ar": "سُورَةُ الأَنبِيَاءِ",
+    "en": "Al-Anbiyaa",
+    "tr": "The Prophets",
+    "rev": "Meccan",
+    "cnt": 112
+  },
+  {
+    "n": 22,
+    "ar": "سُورَةُ الحَجِّ",
+    "en": "Al-Hajj",
+    "tr": "The Pilgrimage",
+    "rev": "Medinan",
+    "cnt": 78
+  },
+  {
+    "n": 23,
+    "ar": "سُورَةُ المُؤۡمِنُونَ",
+    "en": "Al-Muminoon",
+    "tr": "The Believers",
+    "rev": "Meccan",
+    "cnt": 118
+  },
+  {
+    "n": 24,
+    "ar": "سُورَةُ النُّورِ",
+    "en": "An-Noor",
+    "tr": "The Light",
+    "rev": "Medinan",
+    "cnt": 64
+  },
+  {
+    "n": 25,
+    "ar": "سُورَةُ الفُرۡقَانِ",
+    "en": "Al-Furqaan",
+    "tr": "The Criterion",
+    "rev": "Meccan",
+    "cnt": 77
+  },
+  {
+    "n": 26,
+    "ar": "سُورَةُ الشُّعَرَاءِ",
+    "en": "Ash-Shu'araa",
+    "tr": "The Poets",
+    "rev": "Meccan",
+    "cnt": 227
+  },
+  {
+    "n": 27,
+    "ar": "سُورَةُ النَّمۡلِ",
+    "en": "An-Naml",
+    "tr": "The Ant",
+    "rev": "Meccan",
+    "cnt": 93
+  },
+  {
+    "n": 28,
+    "ar": "سُورَةُ القَصَصِ",
+    "en": "Al-Qasas",
+    "tr": "The Stories",
+    "rev": "Meccan",
+    "cnt": 88
+  },
+  {
+    "n": 29,
+    "ar": "سُورَةُ العَنكَبُوتِ",
+    "en": "Al-Ankaboot",
+    "tr": "The Spider",
+    "rev": "Meccan",
+    "cnt": 69
+  },
+  {
+    "n": 30,
+    "ar": "سُورَةُ الرُّومِ",
+    "en": "Ar-Room",
+    "tr": "The Romans",
+    "rev": "Meccan",
+    "cnt": 60
+  },
+  {
+    "n": 31,
+    "ar": "سُورَةُ لُقۡمَانَ",
+    "en": "Luqman",
+    "tr": "Luqman",
+    "rev": "Meccan",
+    "cnt": 34
+  },
+  {
+    "n": 32,
+    "ar": "سُورَةُ السَّجۡدَةِ",
+    "en": "As-Sajda",
+    "tr": "The Prostration",
+    "rev": "Meccan",
+    "cnt": 30
+  },
+  {
+    "n": 33,
+    "ar": "سُورَةُ الأَحۡزَابِ",
+    "en": "Al-Ahzaab",
+    "tr": "The Clans",
+    "rev": "Medinan",
+    "cnt": 73
+  },
+  {
+    "n": 34,
+    "ar": "سُورَةُ سَبَإٍ",
+    "en": "Saba",
+    "tr": "Sheba",
+    "rev": "Meccan",
+    "cnt": 54
+  },
+  {
+    "n": 35,
+    "ar": "سُورَةُ فَاطِرٍ",
+    "en": "Faatir",
+    "tr": "The Originator",
+    "rev": "Meccan",
+    "cnt": 45
+  },
+  {
+    "n": 36,
+    "ar": "سُورَةُ يسٓ",
+    "en": "Yaseen",
+    "tr": "Yaseen",
+    "rev": "Meccan",
+    "cnt": 83
+  },
+  {
+    "n": 37,
+    "ar": "سُورَةُ الصَّافَّاتِ",
+    "en": "As-Saaffaat",
+    "tr": "Those drawn up in Ranks",
+    "rev": "Meccan",
+    "cnt": 182
+  },
+  {
+    "n": 38,
+    "ar": "سُورَةُ صٓ",
+    "en": "Saad",
+    "tr": "The letter Saad",
+    "rev": "Meccan",
+    "cnt": 88
+  },
+  {
+    "n": 39,
+    "ar": "سُورَةُ الزُّمَرِ",
+    "en": "Az-Zumar",
+    "tr": "The Groups",
+    "rev": "Meccan",
+    "cnt": 75
+  },
+  {
+    "n": 40,
+    "ar": "سُورَةُ غَافِرٍ",
+    "en": "Ghafir",
+    "tr": "The Forgiver",
+    "rev": "Meccan",
+    "cnt": 85
+  },
+  {
+    "n": 41,
+    "ar": "سُورَةُ فُصِّلَتۡ",
+    "en": "Fussilat",
+    "tr": "Explained in detail",
+    "rev": "Meccan",
+    "cnt": 54
+  },
+  {
+    "n": 42,
+    "ar": "سُورَةُ الشُّورَىٰ",
+    "en": "Ash-Shura",
+    "tr": "Consultation",
+    "rev": "Meccan",
+    "cnt": 53
+  },
+  {
+    "n": 43,
+    "ar": "سُورَةُ الزُّخۡرُفِ",
+    "en": "Az-Zukhruf",
+    "tr": "Ornaments of gold",
+    "rev": "Meccan",
+    "cnt": 89
+  },
+  {
+    "n": 44,
+    "ar": "سُورَةُ الدُّخَانِ",
+    "en": "Ad-Dukhaan",
+    "tr": "The Smoke",
+    "rev": "Meccan",
+    "cnt": 59
+  },
+  {
+    "n": 45,
+    "ar": "سُورَةُ الجَاثِيَةِ",
+    "en": "Al-Jaathiya",
+    "tr": "Crouching",
+    "rev": "Meccan",
+    "cnt": 37
+  },
+  {
+    "n": 46,
+    "ar": "سُورَةُ الأَحۡقَافِ",
+    "en": "Al-Ahqaf",
+    "tr": "The Dunes",
+    "rev": "Meccan",
+    "cnt": 35
+  },
+  {
+    "n": 47,
+    "ar": "سُورَةُ مُحَمَّدٍ",
+    "en": "Muhammad",
+    "tr": "Muhammad",
+    "rev": "Medinan",
+    "cnt": 38
+  },
+  {
+    "n": 48,
+    "ar": "سُورَةُ الفَتۡحِ",
+    "en": "Al-Fath",
+    "tr": "The Victory",
+    "rev": "Medinan",
+    "cnt": 29
+  },
+  {
+    "n": 49,
+    "ar": "سُورَةُ الحُجُرَاتِ",
+    "en": "Al-Hujuraat",
+    "tr": "The Inner Apartments",
+    "rev": "Medinan",
+    "cnt": 18
+  },
+  {
+    "n": 50,
+    "ar": "سُورَةُ قٓ",
+    "en": "Qaaf",
+    "tr": "The letter Qaaf",
+    "rev": "Meccan",
+    "cnt": 45
+  },
+  {
+    "n": 51,
+    "ar": "سُورَةُ الذَّارِيَاتِ",
+    "en": "Adh-Dhaariyat",
+    "tr": "The Winnowing Winds",
+    "rev": "Meccan",
+    "cnt": 60
+  },
+  {
+    "n": 52,
+    "ar": "سُورَةُ الطُّورِ",
+    "en": "At-Tur",
+    "tr": "The Mount",
+    "rev": "Meccan",
+    "cnt": 49
+  },
+  {
+    "n": 53,
+    "ar": "سُورَةُ النَّجۡمِ",
+    "en": "An-Najm",
+    "tr": "The Star",
+    "rev": "Meccan",
+    "cnt": 62
+  },
+  {
+    "n": 54,
+    "ar": "سُورَةُ القَمَرِ",
+    "en": "Al-Qamar",
+    "tr": "The Moon",
+    "rev": "Meccan",
+    "cnt": 55
+  },
+  {
+    "n": 55,
+    "ar": "سُورَةُ الرَّحۡمَٰن",
+    "en": "Ar-Rahmaan",
+    "tr": "The Beneficent",
+    "rev": "Medinan",
+    "cnt": 78
+  },
+  {
+    "n": 56,
+    "ar": "سُورَةُ الوَاقِعَةِ",
+    "en": "Al-Waaqia",
+    "tr": "The Inevitable",
+    "rev": "Meccan",
+    "cnt": 96
+  },
+  {
+    "n": 57,
+    "ar": "سُورَةُ الحَدِيدِ",
+    "en": "Al-Hadid",
+    "tr": "The Iron",
+    "rev": "Medinan",
+    "cnt": 29
+  },
+  {
+    "n": 58,
+    "ar": "سُورَةُ المُجَادلَةِ",
+    "en": "Al-Mujaadila",
+    "tr": "The Pleading Woman",
+    "rev": "Medinan",
+    "cnt": 22
+  },
+  {
+    "n": 59,
+    "ar": "سُورَةُ الحَشۡرِ",
+    "en": "Al-Hashr",
+    "tr": "The Exile",
+    "rev": "Medinan",
+    "cnt": 24
+  },
+  {
+    "n": 60,
+    "ar": "سُورَةُ المُمۡتَحنَةِ",
+    "en": "Al-Mumtahana",
+    "tr": "She that is to be examined",
+    "rev": "Medinan",
+    "cnt": 13
+  },
+  {
+    "n": 61,
+    "ar": "سُورَةُ الصَّفِّ",
+    "en": "As-Saff",
+    "tr": "The Ranks",
+    "rev": "Medinan",
+    "cnt": 14
+  },
+  {
+    "n": 62,
+    "ar": "سُورَةُ الجُمُعَةِ",
+    "en": "Al-Jumu'a",
+    "tr": "Friday",
+    "rev": "Medinan",
+    "cnt": 11
+  },
+  {
+    "n": 63,
+    "ar": "سُورَةُ المُنَافِقُونَ",
+    "en": "Al-Munaafiqoon",
+    "tr": "The Hypocrites",
+    "rev": "Medinan",
+    "cnt": 11
+  },
+  {
+    "n": 64,
+    "ar": "سُورَةُ التَّغَابُنِ",
+    "en": "At-Taghaabun",
+    "tr": "Mutual Disillusion",
+    "rev": "Medinan",
+    "cnt": 18
+  },
+  {
+    "n": 65,
+    "ar": "سُورَةُ الطَّلَاقِ",
+    "en": "At-Talaaq",
+    "tr": "Divorce",
+    "rev": "Medinan",
+    "cnt": 12
+  },
+  {
+    "n": 66,
+    "ar": "سُورَةُ التَّحۡرِيمِ",
+    "en": "At-Tahrim",
+    "tr": "The Prohibition",
+    "rev": "Medinan",
+    "cnt": 12
+  },
+  {
+    "n": 67,
+    "ar": "سُورَةُ المُلۡكِ",
+    "en": "Al-Mulk",
+    "tr": "The Sovereignty",
+    "rev": "Meccan",
+    "cnt": 30
+  },
+  {
+    "n": 68,
+    "ar": "سُورَةُ القَلَمِ",
+    "en": "Al-Qalam",
+    "tr": "The Pen",
+    "rev": "Meccan",
+    "cnt": 52
+  },
+  {
+    "n": 69,
+    "ar": "سُورَةُ الحَاقَّةِ",
+    "en": "Al-Haaqqa",
+    "tr": "The Reality",
+    "rev": "Meccan",
+    "cnt": 52
+  },
+  {
+    "n": 70,
+    "ar": "سُورَةُ المَعَارِجِ",
+    "en": "Al-Ma'aarij",
+    "tr": "The Ascending Stairways",
+    "rev": "Meccan",
+    "cnt": 44
+  },
+  {
+    "n": 71,
+    "ar": "سُورَةُ نُوحٍ",
+    "en": "Nooh",
+    "tr": "Noah",
+    "rev": "Meccan",
+    "cnt": 28
+  },
+  {
+    "n": 72,
+    "ar": "سُورَةُ الجِنِّ",
+    "en": "Al-Jinn",
+    "tr": "The Jinn",
+    "rev": "Meccan",
+    "cnt": 28
+  },
+  {
+    "n": 73,
+    "ar": "سُورَةُ المُزَّمِّلِ",
+    "en": "Al-Muzzammil",
+    "tr": "The Enshrouded One",
+    "rev": "Meccan",
+    "cnt": 20
+  },
+  {
+    "n": 74,
+    "ar": "سُورَةُ المُدَّثِّرِ",
+    "en": "Al-Muddaththir",
+    "tr": "The Cloaked One",
+    "rev": "Meccan",
+    "cnt": 56
+  },
+  {
+    "n": 75,
+    "ar": "سُورَةُ القِيَامَةِ",
+    "en": "Al-Qiyaama",
+    "tr": "The Resurrection",
+    "rev": "Meccan",
+    "cnt": 40
+  },
+  {
+    "n": 76,
+    "ar": "سُورَةُ الإِنسَانِ",
+    "en": "Al-Insaan",
+    "tr": "Man",
+    "rev": "Medinan",
+    "cnt": 31
+  },
+  {
+    "n": 77,
+    "ar": "سُورَةُ المُرۡسَلَاتِ",
+    "en": "Al-Mursalaat",
+    "tr": "The Emissaries",
+    "rev": "Meccan",
+    "cnt": 50
+  },
+  {
+    "n": 78,
+    "ar": "سُورَةُ النَّبَإِ",
+    "en": "An-Naba",
+    "tr": "The Announcement",
+    "rev": "Meccan",
+    "cnt": 40
+  },
+  {
+    "n": 79,
+    "ar": "سُورَةُ النَّازِعَاتِ",
+    "en": "An-Naazi'aat",
+    "tr": "Those who drag forth",
+    "rev": "Meccan",
+    "cnt": 46
+  },
+  {
+    "n": 80,
+    "ar": "سُورَةُ عَبَسَ",
+    "en": "Abasa",
+    "tr": "He frowned",
+    "rev": "Meccan",
+    "cnt": 42
+  },
+  {
+    "n": 81,
+    "ar": "سُورَةُ التَّكۡوِيرِ",
+    "en": "At-Takwir",
+    "tr": "The Overthrowing",
+    "rev": "Meccan",
+    "cnt": 29
+  },
+  {
+    "n": 82,
+    "ar": "سُورَةُ الانفِطَارِ",
+    "en": "Al-Infitaar",
+    "tr": "The Cleaving",
+    "rev": "Meccan",
+    "cnt": 19
+  },
+  {
+    "n": 83,
+    "ar": "سُورَةُ المُطَفِّفِينَ",
+    "en": "Al-Mutaffifin",
+    "tr": "Defrauding",
+    "rev": "Meccan",
+    "cnt": 36
+  },
+  {
+    "n": 84,
+    "ar": "سُورَةُ الانشِقَاقِ",
+    "en": "Al-Inshiqaaq",
+    "tr": "The Splitting Open",
+    "rev": "Meccan",
+    "cnt": 25
+  },
+  {
+    "n": 85,
+    "ar": "سُورَةُ البُرُوجِ",
+    "en": "Al-Burooj",
+    "tr": "The Constellations",
+    "rev": "Meccan",
+    "cnt": 22
+  },
+  {
+    "n": 86,
+    "ar": "سُورَةُ الطَّارِقِ",
+    "en": "At-Taariq",
+    "tr": "The Morning Star",
+    "rev": "Meccan",
+    "cnt": 17
+  },
+  {
+    "n": 87,
+    "ar": "سُورَةُ الأَعۡلَىٰ",
+    "en": "Al-A'laa",
+    "tr": "The Most High",
+    "rev": "Meccan",
+    "cnt": 19
+  },
+  {
+    "n": 88,
+    "ar": "سُورَةُ الغَاشِيَةِ",
+    "en": "Al-Ghaashiya",
+    "tr": "The Overwhelming",
+    "rev": "Meccan",
+    "cnt": 26
+  },
+  {
+    "n": 89,
+    "ar": "سُورَةُ الفَجۡرِ",
+    "en": "Al-Fajr",
+    "tr": "The Dawn",
+    "rev": "Meccan",
+    "cnt": 30
+  },
+  {
+    "n": 90,
+    "ar": "سُورَةُ البَلَدِ",
+    "en": "Al-Balad",
+    "tr": "The City",
+    "rev": "Meccan",
+    "cnt": 20
+  },
+  {
+    "n": 91,
+    "ar": "سُورَةُ الشَّمۡسِ",
+    "en": "Ash-Shams",
+    "tr": "The Sun",
+    "rev": "Meccan",
+    "cnt": 15
+  },
+  {
+    "n": 92,
+    "ar": "سُورَةُ اللَّيۡلِ",
+    "en": "Al-Lail",
+    "tr": "The Night",
+    "rev": "Meccan",
+    "cnt": 21
+  },
+  {
+    "n": 93,
+    "ar": "سُورَةُ الضُّحَىٰ",
+    "en": "Ad-Dhuhaa",
+    "tr": "The Morning Hours",
+    "rev": "Meccan",
+    "cnt": 11
+  },
+  {
+    "n": 94,
+    "ar": "سُورَةُ الشَّرۡحِ",
+    "en": "Ash-Sharh",
+    "tr": "The Consolation",
+    "rev": "Meccan",
+    "cnt": 8
+  },
+  {
+    "n": 95,
+    "ar": "سُورَةُ التِّينِ",
+    "en": "At-Tin",
+    "tr": "The Fig",
+    "rev": "Meccan",
+    "cnt": 8
+  },
+  {
+    "n": 96,
+    "ar": "سُورَةُ العَلَقِ",
+    "en": "Al-Alaq",
+    "tr": "The Clot",
+    "rev": "Meccan",
+    "cnt": 19
+  },
+  {
+    "n": 97,
+    "ar": "سُورَةُ القَدۡرِ",
+    "en": "Al-Qadr",
+    "tr": "The Power, Fate",
+    "rev": "Meccan",
+    "cnt": 5
+  },
+  {
+    "n": 98,
+    "ar": "سُورَةُ البَيِّنَةِ",
+    "en": "Al-Bayyina",
+    "tr": "The Evidence",
+    "rev": "Medinan",
+    "cnt": 8
+  },
+  {
+    "n": 99,
+    "ar": "سُورَةُ الزَّلۡزَلَةِ",
+    "en": "Az-Zalzala",
+    "tr": "The Earthquake",
+    "rev": "Medinan",
+    "cnt": 8
+  },
+  {
+    "n": 100,
+    "ar": "سُورَةُ العَادِيَاتِ",
+    "en": "Al-Aadiyaat",
+    "tr": "The Chargers",
+    "rev": "Meccan",
+    "cnt": 11
+  },
+  {
+    "n": 101,
+    "ar": "سُورَةُ القَارِعَةِ",
+    "en": "Al-Qaari'a",
+    "tr": "The Calamity",
+    "rev": "Meccan",
+    "cnt": 11
+  },
+  {
+    "n": 102,
+    "ar": "سُورَةُ التَّكَاثُرِ",
+    "en": "At-Takaathur",
+    "tr": "Competition",
+    "rev": "Meccan",
+    "cnt": 8
+  },
+  {
+    "n": 103,
+    "ar": "سُورَةُ العَصۡرِ",
+    "en": "Al-Asr",
+    "tr": "The Declining Day, Epoch",
+    "rev": "Meccan",
+    "cnt": 3
+  },
+  {
+    "n": 104,
+    "ar": "سُورَةُ الهُمَزَةِ",
+    "en": "Al-Humaza",
+    "tr": "The Traducer",
+    "rev": "Meccan",
+    "cnt": 9
+  },
+  {
+    "n": 105,
+    "ar": "سُورَةُ الفِيلِ",
+    "en": "Al-Fil",
+    "tr": "The Elephant",
+    "rev": "Meccan",
+    "cnt": 5
+  },
+  {
+    "n": 106,
+    "ar": "سُورَةُ قُرَيۡشٍ",
+    "en": "Quraish",
+    "tr": "Quraysh",
+    "rev": "Meccan",
+    "cnt": 4
+  },
+  {
+    "n": 107,
+    "ar": "سُورَةُ المَاعُونِ",
+    "en": "Al-Maa'un",
+    "tr": "Almsgiving",
+    "rev": "Meccan",
+    "cnt": 7
+  },
+  {
+    "n": 108,
+    "ar": "سُورَةُ الكَوۡثَرِ",
+    "en": "Al-Kawthar",
+    "tr": "Abundance",
+    "rev": "Meccan",
+    "cnt": 3
+  },
+  {
+    "n": 109,
+    "ar": "سُورَةُ الكَافِرُونَ",
+    "en": "Al-Kaafiroon",
+    "tr": "The Disbelievers",
+    "rev": "Meccan",
+    "cnt": 6
+  },
+  {
+    "n": 110,
+    "ar": "سُورَةُ النَّصۡرِ",
+    "en": "An-Nasr",
+    "tr": "Divine Support",
+    "rev": "Medinan",
+    "cnt": 3
+  },
+  {
+    "n": 111,
+    "ar": "سُورَةُ المَسَدِ",
+    "en": "Al-Masad",
+    "tr": "The Palm Fibre",
+    "rev": "Meccan",
+    "cnt": 5
+  },
+  {
+    "n": 112,
+    "ar": "سُورَةُ الإِخۡلَاصِ",
+    "en": "Al-Ikhlaas",
+    "tr": "Sincerity",
+    "rev": "Meccan",
+    "cnt": 4
+  },
+  {
+    "n": 113,
+    "ar": "سُورَةُ الفَلَقِ",
+    "en": "Al-Falaq",
+    "tr": "The Dawn",
+    "rev": "Meccan",
+    "cnt": 5
+  },
+  {
+    "n": 114,
+    "ar": "سُورَةُ النَّاسِ",
+    "en": "An-Naas",
+    "tr": "Mankind",
+    "rev": "Meccan",
+    "cnt": 6
+  }
+]

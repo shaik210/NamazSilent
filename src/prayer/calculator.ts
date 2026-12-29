@@ -76,6 +76,11 @@ export function calculateDayWindows(
   settings: AppSettings,
 ): SilentWindow[] {
   const localDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const nextDay = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + 1,
+  );
   const coordinates = new Coordinates(
     settings.location.latitude,
     settings.location.longitude,
@@ -86,6 +91,7 @@ export function calculateDayWindows(
     settings.prayerAdjustments,
   );
   const prayerTimes = new PrayerTimes(coordinates, localDay, params);
+  const nextPrayerTimes = new PrayerTimes(coordinates, nextDay, params);
   const dateKey = formatDateKey(localDay);
   const isFriday = localDay.getDay() === 5;
   const ramadan = getRamadanStatus(
@@ -94,12 +100,22 @@ export function calculateDayWindows(
     settings.ramadanModeOverride,
   );
 
+  const sunriseMs = roundToMinute(prayerTimes.sunrise.getTime());
+
   const timesByKey: Record<PrayerKey, Date> = {
     fajr: prayerTimes.fajr,
     dhuhr: prayerTimes.dhuhr,
     asr: prayerTimes.asr,
     maghrib: prayerTimes.maghrib,
     isha: prayerTimes.isha,
+  };
+
+  const endTimesByKey: Record<PrayerKey, number> = {
+    fajr: sunriseMs,
+    dhuhr: roundToMinute(prayerTimes.asr.getTime()),
+    asr: roundToMinute(prayerTimes.maghrib.getTime()),
+    maghrib: roundToMinute(prayerTimes.isha.getTime()),
+    isha: roundToMinute(nextPrayerTimes.fajr.getTime()),
   };
 
   return PRAYER_ORDER.map(prayer => {
@@ -133,6 +149,9 @@ export function calculateDayWindows(
         : PRAYER_LABELS[prayer],
       isJumuah,
       isTaraweeh,
+      prayerStartMs: azanMs,
+      prayerEndMs: endTimesByKey[prayer],
+      sunriseMs,
       azanMs,
       startMs,
       endMs,

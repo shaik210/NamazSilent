@@ -30,6 +30,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.modules.core.DeviceEventManagerModule
+import org.json.JSONArray
 import org.json.JSONObject
 
 class NamazSilentModule(
@@ -44,11 +45,42 @@ class NamazSilentModule(
     private var lastAccuracy = SensorManager.SENSOR_STATUS_ACCURACY_HIGH
 
     private val gravityReading = FloatArray(3)
-    private val magneticReading = FloatArray(3)
     private var hasGravity = false
+    private val magneticReading = FloatArray(3)
     private var hasMagnetic = false
 
+    @Volatile
+    private var quranCache: JSONArray? = null
+
     override fun getName(): String = "NamazSilent"
+
+    @ReactMethod
+    fun getSurah(surahNumber: Int, promise: Promise) {
+        if (surahNumber < 1 || surahNumber > 114) {
+            promise.reject("INVALID_SURAH", "Surah number must be between 1 and 114.")
+            return
+        }
+        Thread {
+            try {
+                var arr = quranCache
+                if (arr == null) {
+                    synchronized(this) {
+                        arr = quranCache
+                        if (arr == null) {
+                            reactContext.assets.open("quran.json").bufferedReader(Charsets.UTF_8).use { reader ->
+                                arr = JSONArray(reader.readText())
+                            }
+                            quranCache = arr
+                        }
+                    }
+                }
+                val surah = arr!!.getJSONObject(surahNumber - 1)
+                promise.resolve(surah.toString())
+            } catch (e: Exception) {
+                promise.reject("QURAN_READ_ERROR", e.message, e)
+            }
+        }.start()
+    }
 
     @ReactMethod
     fun addListener(eventName: String) {

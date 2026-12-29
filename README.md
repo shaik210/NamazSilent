@@ -4,12 +4,15 @@ An offline-first React Native Android app that automatically switches your phone
 
 ## Download APK
 
-- **[Download NamazSilent-v1.3.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.3.0.apk)** — Latest (Production Icon Navigation, Tinted Settings Badges, Tomorrow Label, ErrorBoundary, Reset Defaults, Launch Theme Polish)
-- Previous: [v1.2.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.2.0.apk) · [v1.1.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk) · [v1.0.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
+- **[Download NamazSilent-v1.4.0.apk (arm64-v8a)](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.4.0.apk)** — Latest (Complete 114-Surah Offline Quran, Hero Start–End Prayer Timings, Official Lucide Icons, Tabbed Settings, Launch Loader, Jurisdiction Picker, Settings Confirmations)
+- Previous: [v1.3.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.3.0.apk) · [v1.2.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.2.0.apk) · [v1.1.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.1.0.apk) · [v1.0.0](https://github.com/shaik210/NamazSilent/raw/downloads/NamazSilent-v1.0.0.apk)
 
 ## Key Features
 
-- **Calm Home Screen** — Clean next-prayer countdown, Gregorian + Hijri date, automatic **30-day Ramadan countdown banner**, Sehri/Iftar strip during Ramadan, **Daily Quran Ayah** & **Daily Hadith** reflection cards (with `Save`, `Share`, `Another`), and a clutter-free daily prayer timetable.
+- **Unified Hero Section** — Live next-prayer countdown + **all 5 prayers' Start → End times** (including Sunrise and Isha → next Fajr) right inside the emerald hero card, with jurisdiction badge and zero duplicate lists.
+- **Complete Offline Quran (114 Surahs, 6,236 Ayahs)** — Arabic Uthmani script + Sahih International English translation (`623 KB` gzipped inside the APK), instant search, Continue Reading, Bismillah header, `A−/A+` Arabic font sizing, and ayah sharing.
+- **Official Lucide Icons & Launch Loader** — 28 crisp official Lucide icons across every tab and card, plus a smooth deep-emerald launch loader matched to Android's native window background.
+- **Tabbed Settings & Confirmations** — Instant horizontal tabs (*General | Prayers | Ramadan | Audio | Location | Access*), prominent **Jurisdiction (Madhab)** selector (`Hanafi` or `Shafi / Maliki / Hanbali`), and confirmation dialogs before resetting defaults, disabling auto-silent, changing jurisdiction, changing method, or overwriting all prayer durations.
 - **Instant Feedback Banner** — Floating bottom toast confirming every change (*“Settings saved”*, *“Applied 16 min to all 5 prayers · Undo”*, *“Saved to Reflect”*) with optional subtle haptics.
 - **Dedicated Qibla Compass Tab** — 100% offline great-circle bearing + native Android `SensorManager` with `GeomagneticField` true-north declination correction, alignment haptic buzz, calibration prompt, and no-sensor fallback.
 - **Islamic (Hijri) Calendar & Ramadan Hub** — Interactive monthly Hijri calendar grid (bijective tabular Islamic algorithm + `-2..+2` day moon-sighting offset), upcoming Islamic dates, **30-day Roza (Fast) Tracker**, **30-day Quran Juz Tracker**, and **Essential Ramadan Duas** (Sehri, Iftar, Laylatul Qadr).

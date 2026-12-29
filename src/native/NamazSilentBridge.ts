@@ -21,7 +21,22 @@ export interface CompassHeadingEvent {
   declination: number;
 }
 
+export interface QuranSurahMeta {
+  n: number;
+  ar: string;
+  en: string;
+  tr: string;
+  rev: 'Meccan' | 'Medinan';
+  cnt: number;
+}
+
+export interface QuranSurahData extends QuranSurahMeta {
+  /** [ayahNumberInSurah, arabicText, englishTranslation] */
+  a: Array<[number, string, string]>;
+}
+
 interface NamazSilentNativeInterface {
+  getSurah(surahNumber: number): Promise<string>;
   getSettingsJson(): Promise<string | null>;
   saveSettingsJson(json: string): Promise<boolean>;
   syncSchedule(windowsJson: string, pausedUntilMs: number): Promise<boolean>;
@@ -144,6 +159,18 @@ export async function loadSettings(): Promise<AppSettings> {
       juzCompleted: Array.isArray(parsed.juzCompleted)
         ? parsed.juzCompleted
         : [],
+      lastReadSurah:
+        typeof parsed.lastReadSurah === 'number' &&
+        parsed.lastReadSurah >= 1 &&
+        parsed.lastReadSurah <= 114
+          ? parsed.lastReadSurah
+          : 1,
+      quranFontSize:
+        typeof parsed.quranFontSize === 'number' &&
+        parsed.quranFontSize >= 18 &&
+        parsed.quranFontSize <= 36
+          ? parsed.quranFontSize
+          : 24,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -155,6 +182,14 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
     return;
   }
   await Native.saveSettingsJson(JSON.stringify(settings));
+}
+
+export async function loadSurah(surahNumber: number): Promise<QuranSurahData> {
+  if (!Native) {
+    throw new Error('Offline Quran reader is available on Android devices.');
+  }
+  const raw = await Native.getSurah(surahNumber);
+  return JSON.parse(raw) as QuranSurahData;
 }
 
 export async function syncNativeSchedule(

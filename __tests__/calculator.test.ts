@@ -81,6 +81,33 @@ describe('prayer calculator', () => {
     });
     expect(windows.every(w => !w.enabled)).toBe(true);
   });
+
+  test('computes valid start and end times for all 5 prayers and reflects Jurisdiction', () => {
+    const day = new Date(2026, 11, 28);
+    const hanafi = calculateDayWindows(day, {
+      ...DEFAULT_SETTINGS,
+      madhab: 'hanafi',
+    });
+    const shafi = calculateDayWindows(day, {
+      ...DEFAULT_SETTINGS,
+      madhab: 'shafi',
+    });
+
+    for (const w of hanafi) {
+      expect(w.prayerEndMs).toBeGreaterThan(w.prayerStartMs);
+    }
+    const fajr = hanafi.find(w => w.prayer === 'fajr')!;
+    const dhuhr = hanafi.find(w => w.prayer === 'dhuhr')!;
+    const asr = hanafi.find(w => w.prayer === 'asr')!;
+    const maghrib = hanafi.find(w => w.prayer === 'maghrib')!;
+    expect(fajr.prayerEndMs).toBe(fajr.sunriseMs);
+    expect(dhuhr.prayerEndMs).toBe(asr.prayerStartMs);
+    expect(asr.prayerEndMs).toBe(maghrib.prayerStartMs);
+    // Hanafi Asr is later than Shafi Asr
+    expect(asr.prayerStartMs).toBeGreaterThan(
+      shafi.find(w => w.prayer === 'asr')!.prayerStartMs,
+    );
+  });
 });
 
 describe('format helpers', () => {

@@ -83,6 +83,10 @@ export interface AppSettings {
   rozaLog: Record<string, RozaState>;
   /** Completed Juz numbers (1..30). */
   juzCompleted: number[];
+  /** Last opened Surah number (1..114) in the offline Quran reader. */
+  lastReadSurah: number;
+  /** Arabic font size in Quran reader (18..34). */
+  quranFontSize: number;
 }
 
 export interface SilentWindow {
@@ -92,6 +96,12 @@ export interface SilentWindow {
   label: string;
   isJumuah: boolean;
   isTaraweeh?: boolean;
+  /** Prayer window start time (equals Azan start time). */
+  prayerStartMs: number;
+  /** Prayer window end time (Sunrise for Fajr, next prayer start for Dhuhr-Maghrib, next Fajr for Isha). */
+  prayerEndMs: number;
+  /** Sunrise timestamp (populated on each day window for reference). */
+  sunriseMs: number;
   azanMs: number;
   startMs: number;
   endMs: number;
@@ -227,4 +237,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   iftarNotifyMinutesBefore: 10,
   rozaLog: {},
   juzCompleted: [],
+  lastReadSurah: 1,
+  quranFontSize: 24,
 };

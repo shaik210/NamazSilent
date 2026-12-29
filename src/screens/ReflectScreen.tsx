@@ -1,5 +1,6 @@
 import React, {useMemo, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {QuranReader} from '../components/QuranReader';
 import {ReflectionCard} from '../components/ReflectionCard';
 import {
   ALL_REFLECTIONS,
@@ -10,29 +11,37 @@ import {
 } from '../content/reflections';
 import {Colors, Radius, Spacing} from '../theme';
 
-type FilterMode = 'all' | 'quran' | 'hadith' | 'saved';
+export type ReflectMode = 'quran' | 'daily' | 'hadith' | 'saved';
 
 interface ReflectScreenProps {
+  initialMode?: ReflectMode;
   bookmarkedIds: string[];
+  lastReadSurah: number;
+  quranFontSize: number;
   onToggleBookmark: (id: string) => void;
+  onChangeLastRead: (surah: number) => void;
+  onChangeFontSize: (size: number) => void;
 }
 
 export function ReflectScreen({
+  initialMode = 'quran',
   bookmarkedIds,
+  lastReadSurah,
+  quranFontSize,
   onToggleBookmark,
+  onChangeLastRead,
+  onChangeFontSize,
 }: ReflectScreenProps) {
-  const [filter, setFilter] = useState<FilterMode>('all');
+  const [filter, setFilter] = useState<ReflectMode>(initialMode);
   const [topic, setTopic] = useState<ReflectionTopic>('all');
 
   const items = useMemo(() => {
     const base =
-      filter === 'quran'
-        ? QURAN_REFLECTIONS
-        : filter === 'hadith'
+      filter === 'hadith'
         ? HADITH_REFLECTIONS
         : filter === 'saved'
         ? ALL_REFLECTIONS.filter(r => bookmarkedIds.includes(r.id))
-        : ALL_REFLECTIONS;
+        : [...QURAN_REFLECTIONS, ...HADITH_REFLECTIONS];
 
     if (topic === 'all') {
       return base;
@@ -40,98 +49,126 @@ export function ReflectScreen({
     return base.filter(r => r.topic === topic);
   }, [bookmarkedIds, filter, topic]);
 
-  const filterTabs: Array<{id: FilterMode; label: string}> = [
-    {id: 'all', label: 'All'},
+  const filterTabs: Array<{id: ReflectMode; label: string}> = [
     {id: 'quran', label: 'Quran'},
+    {id: 'daily', label: 'Daily'},
     {id: 'hadith', label: 'Hadith'},
     {id: 'saved', label: `Saved (${bookmarkedIds.length})`},
   ];
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>Quran &amp; Hadith</Text>
-      <Text style={styles.subtitle}>
-        Offline reminders to bring calm and focus to your prayers.
-      </Text>
+    <View style={styles.root}>
+      <View style={styles.headerBlock}>
+        <Text style={styles.title}>Quran &amp; Reflections</Text>
+        <Text style={styles.subtitle}>
+          Complete 114-surah offline Quran, Ayat &amp; authentic Hadith.
+        </Text>
 
-      <View style={styles.segmentRow}>
-        {filterTabs.map(tab => {
-          const active = filter === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => setFilter(tab.id)}
-              style={[styles.segment, active && styles.segmentActive]}>
-              <Text
-                style={[
-                  styles.segmentText,
-                  active && styles.segmentTextActive,
-                ]}
-                numberOfLines={1}>
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+        <View style={styles.segmentRow}>
+          {filterTabs.map(tab => {
+            const active = filter === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => setFilter(tab.id)}
+                style={[styles.segment, active && styles.segmentActive]}>
+                <Text
+                  style={[
+                    styles.segmentText,
+                    active && styles.segmentTextActive,
+                  ]}
+                  numberOfLines={1}>
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.topicRow}>
-        {TOPIC_OPTIONS.map(opt => {
-          const active = topic === opt.id;
-          return (
-            <Pressable
-              key={opt.id}
-              onPress={() => setTopic(opt.id)}
-              style={[styles.topicChip, active && styles.topicChipActive]}>
-              <Text
-                style={[
-                  styles.topicChipText,
-                  active && styles.topicChipTextActive,
-                ]}>
-                {opt.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {items.length > 0 ? (
-        <View style={styles.list}>
-          {items.map(item => (
-            <ReflectionCard
-              key={item.id}
-              item={item}
-              isBookmarked={bookmarkedIds.includes(item.id)}
-              onToggleBookmark={onToggleBookmark}
-            />
-          ))}
+      {filter === 'quran' ? (
+        <View style={styles.readerContainer}>
+          <QuranReader
+            lastReadSurah={lastReadSurah}
+            fontSize={quranFontSize}
+            onChangeLastRead={onChangeLastRead}
+            onChangeFontSize={onChangeFontSize}
+          />
         </View>
       ) : (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>
-            {filter === 'saved'
-              ? 'No saved reminders yet'
-              : 'No matches for this topic'}
-          </Text>
-          <Text style={styles.emptySub}>
-            {filter === 'saved'
-              ? 'Tap ☆ Save on any verse or hadith to keep it here for quick reading.'
-              : 'Try picking a different topic filter above.'}
-          </Text>
-        </View>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.topicRow}>
+            {TOPIC_OPTIONS.map(opt => {
+              const active = topic === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => setTopic(opt.id)}
+                  style={[styles.topicChip, active && styles.topicChipActive]}>
+                  <Text
+                    style={[
+                      styles.topicChipText,
+                      active && styles.topicChipTextActive,
+                    ]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {items.length > 0 ? (
+            <View style={styles.list}>
+              {items.map(item => (
+                <ReflectionCard
+                  key={item.id}
+                  item={item}
+                  isBookmarked={bookmarkedIds.includes(item.id)}
+                  onToggleBookmark={onToggleBookmark}
+                />
+              ))}
+            </View>
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>
+                {filter === 'saved'
+                  ? 'No saved reminders yet'
+                  : 'No matches for this topic'}
+              </Text>
+              <Text style={styles.emptySub}>
+                {filter === 'saved'
+                  ? 'Tap Save on any verse or hadith to keep it here for quick reading.'
+                  : 'Try picking a different topic filter above.'}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  headerBlock: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  readerContainer: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+  },
   container: {
-    padding: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.xxl,
     gap: Spacing.md,
   },
@@ -143,7 +180,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 13,
     color: Colors.textMuted,
-    marginTop: -6,
+    marginTop: -4,
   },
   segmentRow: {
     flexDirection: 'row',

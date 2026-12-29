@@ -11,6 +11,7 @@ import {
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {ErrorBoundary} from './src/components/ErrorBoundary';
 import {Icon, IconName} from './src/components/Icon';
+import {SplashLoader} from './src/components/SplashLoader';
 import {ToastBanner, ToastState, ToastTone} from './src/components/ToastBanner';
 import {
   getDailyHadithIndex,
@@ -50,7 +51,7 @@ import {
 import {CalendarScreen} from './src/screens/CalendarScreen';
 import {HomeScreen} from './src/screens/HomeScreen';
 import {QiblaScreen} from './src/screens/QiblaScreen';
-import {ReflectScreen} from './src/screens/ReflectScreen';
+import {ReflectMode, ReflectScreen} from './src/screens/ReflectScreen';
 import {SettingsScreen, SettingsSection} from './src/screens/SettingsScreen';
 import {Colors, Radius, Spacing} from './src/theme';
 
@@ -108,11 +109,15 @@ function MainApp() {
   const [calendarInitialMode, setCalendarInitialMode] = useState<
     'hijri' | 'ramadan'
   >('hijri');
+  const [reflectInitialMode, setReflectInitialMode] =
+    useState<ReflectMode>('quran');
   const [settingsSection, setSettingsSection] =
-    useState<SettingsSection>('menu');
+    useState<SettingsSection>('general');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [status, setStatus] = useState<NativeStatus>(INITIAL_STATUS);
   const [hydrated, setHydrated] = useState(false);
+  const [minSplashDone, setMinSplashDone] = useState(false);
+  const [splashMounted, setSplashMounted] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [quranOffset, setQuranOffset] = useState(0);
   const [hadithOffset, setHadithOffset] = useState(0);
@@ -177,6 +182,12 @@ function MainApp() {
     },
     [refreshStatus],
   );
+
+  // Ensure launch loader shows briefly and smoothly on cold open
+  useEffect(() => {
+    const t = setTimeout(() => setMinSplashDone(true), 650);
+    return () => clearTimeout(t);
+  }, []);
 
   // Initial load from native SharedPreferences
   useEffect(() => {
@@ -495,7 +506,7 @@ function MainApp() {
 
   const handleOpenSettings = useCallback(
     (section?: 'permissions' | 'prayers' | 'ramadan') => {
-      setSettingsSection(section ?? 'menu');
+      setSettingsSection(section ?? 'general');
       setTab('settings');
     },
     [],
@@ -588,7 +599,10 @@ function MainApp() {
               updateSettings({autoEnabled: true}, 'Auto-silent enabled')
             }
             onOpenSettings={handleOpenSettings}
-            onOpenReflect={() => setTab('reflect')}
+            onOpenReflect={mode => {
+              setReflectInitialMode(mode ?? 'quran');
+              setTab('reflect');
+            }}
             onOpenRamadan={handleOpenRamadan}
           />
         ) : tab === 'qibla' ? (
@@ -609,8 +623,18 @@ function MainApp() {
           />
         ) : tab === 'reflect' ? (
           <ReflectScreen
+            key={reflectInitialMode}
+            initialMode={reflectInitialMode}
             bookmarkedIds={settings.bookmarkedIds}
+            lastReadSurah={settings.lastReadSurah}
+            quranFontSize={settings.quranFontSize}
             onToggleBookmark={toggleBookmark}
+            onChangeLastRead={num =>
+              updateSettings({lastReadSurah: num}, '', false)
+            }
+            onChangeFontSize={sz =>
+              updateSettings({quranFontSize: sz}, '', false)
+            }
           />
         ) : (
           <SettingsScreen
@@ -648,7 +672,7 @@ function MainApp() {
               accessibilityState={{selected: active}}
               onPress={() => {
                 if (item.key === 'settings' && tab === 'settings') {
-                  setSettingsSection('menu');
+                  setSettingsSection('general');
                 }
                 if (item.key === 'calendar') {
                   setCalendarInitialMode('hijri');
@@ -674,6 +698,13 @@ function MainApp() {
           );
         })}
       </View>
+
+      {splashMounted ? (
+        <SplashLoader
+          visible={!(hydrated && minSplashDone)}
+          onHidden={() => setSplashMounted(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
